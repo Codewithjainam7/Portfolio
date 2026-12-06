@@ -1,4 +1,10 @@
 import * as THREE from "three";
+import {
+  ExperienceItem,
+  PORTFOLIO_DATA,
+  ProjectItem,
+  SkillCategory,
+} from "@/data/portfolio";
 
 function finalizeTexture(
   canvas: HTMLCanvasElement,
@@ -7,7 +13,9 @@ function finalizeTexture(
 ): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   if (repeatX !== 1 || repeatY !== 1) {
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
@@ -17,254 +25,588 @@ function finalizeTexture(
   return texture;
 }
 
-export function createUltrawideScreenTexture(): THREE.CanvasTexture {
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines = 6
+): number {
+  const words = text.split(" ");
+  let line = "";
+  let currentY = y;
+  let linesDrawn = 0;
+
+  for (let i = 0; i < words.length; i++) {
+    const testLine = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      ctx.fillText(line, x, currentY);
+      currentY += lineHeight;
+      linesDrawn++;
+      line = words[i];
+      if (linesDrawn >= maxLines - 1) break;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line && linesDrawn < maxLines) {
+    ctx.fillText(line, x, currentY);
+    currentY += lineHeight;
+  }
+  return currentY;
+}
+
+/**
+ * Station 1: Main Ultrawide Monitor (2048 x 768) — Real Hero & Intro Content
+ */
+export function createUltrawideIntroTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 384;
+  canvas.width = 2048;
+  canvas.height = 768;
   const ctx = canvas.getContext("2d");
   if (!ctx) return finalizeTexture(canvas);
 
-  // Obsidian display base
-  const bg = ctx.createLinearGradient(0, 0, 1024, 384);
-  bg.addColorStop(0, "#05070d");
-  bg.addColorStop(0.5, "#090d18");
-  bg.addColorStop(1, "#080612");
+  const { profile } = PORTFOLIO_DATA;
+
+  // Deep slate-obsidian screen base
+  const bg = ctx.createLinearGradient(0, 0, 2048, 768);
+  bg.addColorStop(0, "#0a0e18");
+  bg.addColorStop(0.55, "#0e1320");
+  bg.addColorStop(1, "#121024");
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1024, 384);
+  ctx.fillRect(0, 0, 2048, 768);
 
-  // Subtle ambient glow pools
-  const cyanPool = ctx.createRadialGradient(340, 190, 10, 340, 190, 260);
-  cyanPool.addColorStop(0, "rgba(34, 211, 238, 0.22)");
-  cyanPool.addColorStop(1, "rgba(34, 211, 238, 0)");
-  ctx.fillStyle = cyanPool;
-  ctx.fillRect(0, 0, 1024, 384);
+  // Soft cyan & violet studio glow pools
+  const cyanGlow = ctx.createRadialGradient(480, 240, 20, 480, 240, 560);
+  cyanGlow.addColorStop(0, "rgba(34, 211, 238, 0.14)");
+  cyanGlow.addColorStop(1, "rgba(34, 211, 238, 0)");
+  ctx.fillStyle = cyanGlow;
+  ctx.fillRect(0, 0, 2048, 768);
 
-  const violetPool = ctx.createRadialGradient(780, 150, 10, 780, 150, 220);
-  violetPool.addColorStop(0, "rgba(139, 92, 246, 0.22)");
-  violetPool.addColorStop(1, "rgba(139, 92, 246, 0)");
-  ctx.fillStyle = violetPool;
-  ctx.fillRect(0, 0, 1024, 384);
+  const violetGlow = ctx.createRadialGradient(1680, 520, 20, 1680, 520, 520);
+  violetGlow.addColorStop(0, "rgba(139, 92, 246, 0.16)");
+  violetGlow.addColorStop(1, "rgba(139, 92, 246, 0)");
+  ctx.fillStyle = violetGlow;
+  ctx.fillRect(0, 0, 2048, 768);
 
-  // Subtle grid
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= 1024; x += 32) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 384);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= 384; y += 32) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(1024, y);
-    ctx.stroke();
-  }
+  // Subtle architectural frame
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, 44, 44, 1960, 680, 28);
+  ctx.stroke();
 
-  // Left pane: shader code editor simulation
+  // Top bar inside ultrawide OS
   ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
-  ctx.fillRect(28, 28, 330, 328);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-  ctx.strokeRect(28, 28, 330, 328);
+  drawRoundedRect(ctx, 76, 72, 1896, 68, 16);
+  ctx.fill();
 
-  const codeRows = [
-    { w: 120, color: "#8b5cf6" },
-    { w: 210, color: "#22d3ee" },
-    { w: 165, color: "#94a3b8" },
-    { w: 250, color: "#e2e8f0" },
-    { w: 185, color: "#22d3ee" },
-    { w: 140, color: "#64748b" },
-    { w: 235, color: "#8b5cf6" },
-    { w: 195, color: "#94a3b8" },
-    { w: 220, color: "#22d3ee" },
-    { w: 130, color: "#cbd5e1" },
-    { w: 260, color: "#8b5cf6" },
-    { w: 160, color: "#64748b" },
-  ];
-  codeRows.forEach((row, idx) => {
-    const y = 64 + idx * 23;
-    const indent = idx % 3 === 0 ? 48 : 66;
-    ctx.fillStyle = row.color;
-    ctx.globalAlpha = 0.72;
-    ctx.fillRect(indent, y, row.w, 6);
-  });
-  ctx.globalAlpha = 1;
-
-  // Center pane: smooth generative wave viewport
-  ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
-  ctx.fillRect(380, 28, 390, 328);
-  ctx.strokeStyle = "rgba(34, 211, 238, 0.25)";
-  ctx.strokeRect(380, 28, 390, 328);
-
-  for (let layer = 0; layer < 4; layer++) {
-    ctx.beginPath();
-    ctx.strokeStyle =
-      layer % 2 === 0
-        ? `rgba(34, 211, 238, ${0.8 - layer * 0.16})`
-        : `rgba(139, 92, 246, ${0.75 - layer * 0.15})`;
-    ctx.lineWidth = layer === 0 ? 2.5 : 1.5;
-    for (let x = 398; x <= 752; x += 4) {
-      const t = (x - 398) / 354;
-      const y =
-        192 +
-        Math.sin(t * Math.PI * 3.5 + layer * 0.85) * (36 + layer * 10) +
-        Math.cos(t * Math.PI * 7 - layer * 0.5) * 14;
-      if (x === 398) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-
-  // Right pane: frame timing & GPU telemetry bars
-  ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
-  ctx.fillRect(792, 28, 204, 328);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-  ctx.strokeRect(792, 28, 204, 328);
-
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "600 15px monospace";
-  ctx.fillText("RENDER PIPELINE", 814, 62);
   ctx.fillStyle = "#22d3ee";
-  ctx.font = "700 28px monospace";
-  ctx.fillText("60.0 FPS", 814, 102);
+  ctx.beginPath();
+  ctx.arc(114, 106, 8, 0, Math.PI * 2);
+  ctx.fill();
 
-  for (let b = 0; b < 14; b++) {
-    const barH = 18 + Math.round(Math.abs(Math.sin(b * 0.7)) * 54);
-    ctx.fillStyle = b > 10 ? "#8b5cf6" : "#22d3ee";
-    ctx.globalAlpha = 0.8;
-    ctx.fillRect(814 + b * 11.5, 212 - barH, 7, barH);
-  }
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#f5f7fa";
+  ctx.font = "600 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText(profile.brand, 140, 114);
 
-  // Status pills bottom-right
-  ctx.fillStyle = "rgba(34, 211, 238, 0.18)";
-  ctx.fillRect(814, 252, 160, 28);
+  ctx.fillStyle = "#9ca3b2";
+  ctx.font = "500 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(profile.location, 1780, 114);
+
+  // Availability pill
+  ctx.fillStyle = "rgba(34, 211, 238, 0.12)";
+  drawRoundedRect(ctx, 84, 182, 660, 48, 24);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
   ctx.fillStyle = "#22d3ee";
-  ctx.font = "500 12px monospace";
-  ctx.fillText("SHADERS COMPILED", 826, 270);
+  ctx.beginPath();
+  ctx.arc(114, 206, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#cffafe";
+  ctx.font = "500 21px system-ui, -apple-system, sans-serif";
+  ctx.fillText(profile.availability, 134, 214);
 
-  ctx.fillStyle = "rgba(139, 92, 246, 0.18)";
-  ctx.fillRect(814, 294, 160, 28);
+  // Hero Name
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 94px system-ui, -apple-system, sans-serif";
+  ctx.fillText(profile.name, 84, 336);
+
+  // Role subtitle
   ctx.fillStyle = "#c4b5fd";
-  ctx.fillText("DPR ADAPTIVE", 826, 312);
+  ctx.font = "600 36px system-ui, -apple-system, sans-serif";
+  ctx.fillText(profile.role, 84, 398);
+
+  // Bio copy
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "400 27px system-ui, -apple-system, sans-serif";
+  drawWrappedText(ctx, profile.bio, 84, 470, 1130, 42, 4);
+
+  // Bottom hint
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Scroll down to inspect PC Rig, Laptop Projects, and Archive", 84, 676);
+
+  // Right column: 3 Glass Spec Cards
+  profile.specs.forEach((spec, idx) => {
+    const cardY = 182 + idx * 170;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
+    drawRoundedRect(ctx, 1320, cardY, 646, 142, 22);
+    ctx.fill();
+    ctx.strokeStyle =
+      idx === 0 ? "rgba(34, 211, 238, 0.35)" : "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "500 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText(spec.label, 1356, cardY + 52);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "600 32px system-ui, -apple-system, sans-serif";
+    ctx.fillText(spec.value, 1356, cardY + 104);
+  });
 
   return finalizeTexture(canvas);
 }
 
-export function createSideScreenTexture(accentHex = "#22d3ee"): THREE.CanvasTexture {
+/**
+ * Station 2: PC Tower Internal CPU/GPU LCD Screen (1024 x 768) — Skills & Tech Stack
+ */
+export function createPcLcdSkillsTexture(
+  category: SkillCategory
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 768;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return finalizeTexture(canvas);
+
+  const bg = ctx.createLinearGradient(0, 0, 1024, 768);
+  bg.addColorStop(0, "#080d17");
+  bg.addColorStop(1, "#110f24");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 768);
+
+  const glow = ctx.createRadialGradient(840, 140, 10, 840, 140, 420);
+  glow.addColorStop(0, "rgba(34, 211, 238, 0.18)");
+  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1024, 768);
+
+  // Header
+  ctx.fillStyle = "#22d3ee";
+  ctx.font = "600 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Skills & Tech Stack", 48, 66);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 48px system-ui, -apple-system, sans-serif";
+  ctx.fillText(category.label, 48, 124);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "400 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(category.description, 48, 166);
+
+  // Category indicator pills
+  let pillX = 48;
+  PORTFOLIO_DATA.skills.forEach((cat) => {
+    const active = cat.id === category.id;
+    const width = ctx.measureText(cat.label).width + 44;
+    ctx.fillStyle = active ? "rgba(34, 211, 238, 0.18)" : "rgba(255, 255, 255, 0.05)";
+    drawRoundedRect(ctx, pillX, 198, width, 42, 21);
+    ctx.fill();
+    ctx.strokeStyle = active ? "#22d3ee" : "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = active ? "#f8fafc" : "#94a3b8";
+    ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+    ctx.fillText(cat.label, pillX + 20, 225);
+    pillX += width + 14;
+  });
+
+  // Skill cards
+  const items = category.items.slice(0, 4);
+  items.forEach((skill, idx) => {
+    const cardY = 268 + idx * 118;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+    drawRoundedRect(ctx, 48, cardY, 928, 102, 18);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "600 26px system-ui, -apple-system, sans-serif";
+    ctx.fillText(skill.name, 74, cardY + 38);
+
+    ctx.fillStyle = "#22d3ee";
+    ctx.font = "700 24px monospace";
+    ctx.fillText(`${skill.proficiency}%`, 890, cardY + 38);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "400 19px system-ui, -apple-system, sans-serif";
+    ctx.fillText(skill.context, 74, cardY + 68);
+
+    // Progress bar track
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    drawRoundedRect(ctx, 74, cardY + 82, 876, 8, 4);
+    ctx.fill();
+
+    // Progress fill
+    const grad = ctx.createLinearGradient(74, 0, 950, 0);
+    grad.addColorStop(0, "#22d3ee");
+    grad.addColorStop(1, "#8b5cf6");
+    ctx.fillStyle = grad;
+    drawRoundedRect(
+      ctx,
+      74,
+      cardY + 82,
+      Math.max(24, (876 * skill.proficiency) / 100),
+      8,
+      4
+    );
+    ctx.fill();
+  });
+
+  return finalizeTexture(canvas);
+}
+
+/**
+ * Station 3: Sleek Laptop Screen (1536 x 960) — Active Project Showcase
+ */
+export function createLaptopProjectsTexture(
+  project: ProjectItem,
+  index: number,
+  total: number
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = 960;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return finalizeTexture(canvas);
+
+  const bg = ctx.createLinearGradient(0, 0, 1536, 960);
+  bg.addColorStop(0, "#090d16");
+  bg.addColorStop(1, "#121324");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1536, 960);
+
+  const accentGlow = ctx.createRadialGradient(1250, 220, 20, 1250, 220, 620);
+  accentGlow.addColorStop(0, `${project.accentColor}2e`);
+  accentGlow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = accentGlow;
+  ctx.fillRect(0, 0, 1536, 960);
+
+  // Window header bar
+  ctx.fillStyle = "rgba(255,255,255,0.04)";
+  drawRoundedRect(ctx, 56, 48, 1424, 64, 16);
+  ctx.fill();
+
+  ctx.fillStyle = project.accentColor;
+  ctx.beginPath();
+  ctx.arc(96, 80, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    `Selected Project ${index + 1} of ${total}`,
+    124,
+    88
+  );
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 24px monospace";
+  ctx.fillText(project.year, 1380, 88);
+
+  // Category tag
+  ctx.fillStyle = `${project.accentColor}24`;
+  const catWidth = ctx.measureText(project.category).width + 44;
+  drawRoundedRect(ctx, 56, 156, catWidth, 46, 23);
+  ctx.fill();
+  ctx.strokeStyle = project.accentColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = project.accentColor;
+  ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(project.category, 78, 186);
+
+  // Project Title
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 74px system-ui, -apple-system, sans-serif";
+  ctx.fillText(project.title, 56, 290);
+
+  // Summary + Details
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "400 30px system-ui, -apple-system, sans-serif";
+  const nextY = drawWrappedText(ctx, project.summary, 56, 362, 1380, 44, 3);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "400 25px system-ui, -apple-system, sans-serif";
+  drawWrappedText(ctx, project.details, 56, nextY + 18, 1380, 38, 3);
+
+  // Highlights panel
+  ctx.fillStyle = "rgba(255,255,255,0.04)";
+  drawRoundedRect(ctx, 56, 592, 1424, 210, 22);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.1)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Architecture Highlights", 88, 636);
+
+  project.highlights.slice(0, 3).forEach((hl, i) => {
+    const rowY = 682 + i * 44;
+    ctx.fillStyle = project.accentColor;
+    ctx.beginPath();
+    ctx.arc(96, rowY - 7, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "400 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText(hl, 118, rowY);
+  });
+
+  // Bottom tech pills
+  let tagX = 56;
+  project.tags.forEach((tag) => {
+    ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+    const w = ctx.measureText(tag).width + 44;
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    drawRoundedRect(ctx, tagX, 846, w, 48, 12);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.stroke();
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(tag, tagX + 22, 878);
+    tagX += w + 16;
+  });
+
+  return finalizeTexture(canvas);
+}
+
+/**
+ * Station 4: Backlit Wall Frame Plaques (1024 x 640) — Experience & Milestones
+ */
+export function createExperiencePlaqueTexture(
+  item: ExperienceItem
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 640;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return finalizeTexture(canvas);
+
+  const accent = item.type === "award" ? "#a78bfa" : "#22d3ee";
+
+  const bg = ctx.createLinearGradient(0, 0, 1024, 640);
+  bg.addColorStop(0, "#0b101b");
+  bg.addColorStop(1, "#141628");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 640);
+
+  ctx.strokeStyle = `${accent}99`;
+  ctx.lineWidth = 4;
+  drawRoundedRect(ctx, 24, 24, 976, 592, 24);
+  ctx.stroke();
+
+  // Period + metric badge
+  ctx.fillStyle = accent;
+  ctx.font = "600 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText(item.period, 64, 96);
+
+  if (item.metric) {
+    ctx.font = "600 24px monospace";
+    const mw = ctx.measureText(item.metric).width + 40;
+    ctx.fillStyle = `${accent}22`;
+    drawRoundedRect(ctx, 960 - mw, 60, mw, 50, 14);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(item.metric, 980 - mw, 94);
+  }
+
+  // Role & Org
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 44px system-ui, -apple-system, sans-serif";
+  const afterRoleY = drawWrappedText(ctx, item.role, 64, 184, 890, 56, 2);
+
+  ctx.fillStyle = "#c4b5fd";
+  ctx.font = "600 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(item.organization, 64, afterRoleY + 14);
+
+  // Divider
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.fillRect(64, afterRoleY + 46, 896, 2);
+
+  // Summary
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "400 28px system-ui, -apple-system, sans-serif";
+  drawWrappedText(ctx, item.summary, 64, afterRoleY + 104, 896, 44, 4);
+
+  return finalizeTexture(canvas);
+}
+
+/**
+ * Station 5: Desk Terminal Front Strip (1024 x 256)
+ */
+export function createTerminalContactTexture(
+  email: string,
+  availability: string
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return finalizeTexture(canvas);
+
+  ctx.fillStyle = "#0b101b";
+  ctx.fillRect(0, 0, 1024, 256);
+
+  ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+  ctx.lineWidth = 4;
+  drawRoundedRect(ctx, 12, 12, 1000, 232, 24);
+  ctx.stroke();
+
+  ctx.fillStyle = "#22d3ee";
+  ctx.beginPath();
+  ctx.arc(64, 82, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText(availability, 92, 90);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 48px system-ui, -apple-system, sans-serif";
+  ctx.fillText(email, 64, 174);
+
+  return finalizeTexture(canvas);
+}
+
+/**
+ * Framed Minimalist Wall Art on Left Wall (512 x 768)
+ */
+export function createWallArtTexture(variant: 0 | 1): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 768;
   const ctx = canvas.getContext("2d");
   if (!ctx) return finalizeTexture(canvas);
 
-  ctx.fillStyle = "#060810";
+  ctx.fillStyle = "#10141f";
   ctx.fillRect(0, 0, 512, 768);
 
-  const glow = ctx.createRadialGradient(256, 260, 20, 256, 260, 250);
-  glow.addColorStop(0, `${accentHex}38`);
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = glow;
+  const grad = ctx.createRadialGradient(
+    256,
+    variant === 0 ? 320 : 420,
+    18,
+    256,
+    384,
+    280
+  );
+  grad.addColorStop(
+    0,
+    variant === 0 ? "rgba(34,211,238,0.28)" : "rgba(139,92,246,0.28)"
+  );
+  grad.addColorStop(1, "rgba(16,20,31,0)");
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 768);
 
-  ctx.strokeStyle = "rgba(255,255,255,0.06)";
-  for (let y = 40; y < 740; y += 36) {
-    ctx.beginPath();
-    ctx.moveTo(32, y);
-    ctx.lineTo(480, y);
-    ctx.stroke();
+  ctx.strokeStyle = variant === 0 ? "#22d3ee" : "#a78bfa";
+  ctx.lineWidth = 2.5;
+
+  if (variant === 0) {
+    for (let r = 60; r <= 200; r += 35) {
+      ctx.globalAlpha = 0.85 - (r - 60) / 220;
+      ctx.beginPath();
+      ctx.arc(256, 384, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else {
+    for (let i = 0; i < 6; i++) {
+      ctx.globalAlpha = 0.8 - i * 0.1;
+      ctx.strokeRect(106 + i * 20, 184 + i * 28, 300 - i * 40, 400 - i * 56);
+    }
   }
-
-  // Concentric radar / module diagram
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 2;
-  [70, 125, 175].forEach((r, idx) => {
-    ctx.globalAlpha = 0.7 - idx * 0.2;
-    ctx.beginPath();
-    ctx.arc(256, 270, r, 0, Math.PI * 2);
-    ctx.stroke();
-  });
   ctx.globalAlpha = 1;
-
-  // Crosshair axes
-  ctx.strokeStyle = "rgba(255,255,255,0.16)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(64, 270);
-  ctx.lineTo(448, 270);
-  ctx.moveTo(256, 78);
-  ctx.lineTo(256, 462);
-  ctx.stroke();
-
-  // Telemetry blocks
-  ctx.fillStyle = accentHex;
-  ctx.font = "600 18px monospace";
-  ctx.fillText("HOLO DECK // ARCHIVE", 42, 540);
-
-  for (let i = 0; i < 4; i++) {
-    const y = 576 + i * 38;
-    ctx.fillStyle = "rgba(255,255,255,0.06)";
-    ctx.fillRect(42, y, 428, 24);
-    ctx.fillStyle = i % 2 === 0 ? accentHex : "#8b5cf6";
-    ctx.fillRect(42, y, 180 + ((i * 67) % 210), 24);
-  }
 
   return finalizeTexture(canvas);
 }
 
-export function createPlaqueTexture(
-  heading: string,
-  sub: string,
-  accent = "#22d3ee"
-): THREE.CanvasTexture {
+/**
+ * Laptop Backlit Chiclet Keyboard Grid (512 x 256)
+ */
+export function createLaptopKeyboardTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 320;
+  canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (!ctx) return finalizeTexture(canvas);
 
-  ctx.fillStyle = "#080a11";
-  ctx.fillRect(0, 0, 512, 320);
+  ctx.fillStyle = "#16202e";
+  ctx.fillRect(0, 0, 512, 256);
 
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(18, 18, 476, 284);
+  const rows = 5;
+  const cols = 14;
+  const padX = 16;
+  const padY = 14;
+  const gap = 5;
+  const keyW = (512 - padX * 2 - gap * (cols - 1)) / cols;
+  const keyH = (256 - padY * 2 - gap * (rows - 1)) / rows;
 
-  const grad = ctx.createLinearGradient(0, 0, 512, 320);
-  grad.addColorStop(0, `${accent}26`);
-  grad.addColorStop(1, "rgba(139,92,246,0.08)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(20, 20, 472, 280);
-
-  // Geometric emblem
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(76, 84);
-  ctx.lineTo(108, 116);
-  ctx.lineTo(76, 148);
-  ctx.lineTo(44, 116);
-  ctx.closePath();
-  ctx.stroke();
-
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "700 30px sans-serif";
-  ctx.fillText(heading, 134, 114);
-
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "500 20px monospace";
-  ctx.fillText(sub, 134, 152);
-
-  ctx.fillStyle = "rgba(255,255,255,0.14)";
-  ctx.fillRect(44, 212, 424, 2);
-
-  ctx.fillStyle = accent;
-  ctx.font = "600 16px monospace";
-  ctx.fillText("VERIFIED MILESTONE", 44, 256);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r === rows - 1 && c >= 5 && c <= 8) {
+        if (c > 5) continue;
+        const spaceW = keyW * 4 + gap * 3;
+        const x = padX + c * (keyW + gap);
+        const y = padY + r * (keyH + gap);
+        ctx.fillStyle = "#0e131e";
+        drawRoundedRect(ctx, x, y, spaceW, keyH, 4);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        continue;
+      }
+      const x = padX + c * (keyW + gap);
+      const y = padY + r * (keyH + gap);
+      ctx.fillStyle = "#0e131e";
+      drawRoundedRect(ctx, x, y, keyW, keyH, 4);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
 
   return finalizeTexture(canvas);
 }
 
+/**
+ * Architectural Slate Floor Tiles (512 x 512)
+ */
 export function createFloorTileTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -272,15 +614,14 @@ export function createFloorTileTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
   if (!ctx) return finalizeTexture(canvas, 8, 8);
 
-  ctx.fillStyle = "#07090e";
+  ctx.fillStyle = "#10131c";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle architectural tile seams
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.055)";
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, 510, 510);
 
-  ctx.strokeStyle = "rgba(34, 211, 238, 0.025)";
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.035)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(256, 0);

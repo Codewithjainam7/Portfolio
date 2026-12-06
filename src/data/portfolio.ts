@@ -98,7 +98,7 @@ export const STATIONS: StationConfig[] = [
   {
     id: "skills",
     label: "Skills",
-    title: "Rig & Stack",
+    title: "PC Rig LCD",
     range: [0.35, 0.55],
     jumpProgress: 0.45,
     inNav: true,
@@ -106,7 +106,7 @@ export const STATIONS: StationConfig[] = [
   {
     id: "projects",
     label: "Projects",
-    title: "Holo Deck",
+    title: "Laptop Deck",
     range: [0.55, 0.78],
     jumpProgress: 0.66,
     inNav: true,

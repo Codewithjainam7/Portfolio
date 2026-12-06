@@ -5,23 +5,26 @@ import { Canvas } from "@react-three/fiber";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { Suspense, useState } from "react";
 import * as THREE from "three";
+import { ProjectItem, SkillCategory } from "@/data/portfolio";
 import { CameraRig } from "./CameraRig";
 import { RoomScene } from "./RoomScene";
 
 interface ExperienceProps {
-  activeAccentColor: string;
+  activeSkillCategory: SkillCategory;
+  selectedProject: ProjectItem;
   onShadersCompiled: () => void;
 }
 
 export default function Experience({
-  activeAccentColor,
+  activeSkillCategory,
+  selectedProject,
   onShadersCompiled,
 }: ExperienceProps) {
   const [dpr, setDpr] = useState<number>(1.5);
   const [bloomEnabled, setBloomEnabled] = useState<boolean>(true);
 
   return (
-    <div className="fixed inset-0 z-0 bg-[#050507]">
+    <div className="fixed inset-0 z-0 bg-[#0b0d14]">
       <Canvas
         dpr={[1, dpr]}
         shadows={false}
@@ -30,7 +33,7 @@ export default function Experience({
           antialias: true,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.05,
+          toneMappingExposure: 1.08,
         }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -55,14 +58,15 @@ export default function Experience({
         <Suspense fallback={null}>
           <CameraRig />
           <RoomScene
-            activeAccentColor={activeAccentColor}
+            activeSkillCategory={activeSkillCategory}
+            selectedProject={selectedProject}
             onShadersCompiled={onShadersCompiled}
           />
           {bloomEnabled && (
             <EffectComposer multisampling={0}>
               <Bloom
-                intensity={0.48}
-                luminanceThreshold={1.05}
+                intensity={0.42}
+                luminanceThreshold={1.08}
                 luminanceSmoothing={0.38}
                 mipmapBlur
               />

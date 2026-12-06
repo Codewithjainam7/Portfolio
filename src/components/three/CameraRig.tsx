@@ -12,30 +12,30 @@ interface KeyframeNode {
 }
 
 const RAIL_KEYFRAMES: KeyframeNode[] = [
-  // Station 0: Outside the closed obsidian door
+  // Station 0: Outside the detailed obsidian door
   { progress: 0.0, position: [0.0, 1.52, 5.75], lookAt: [0.0, 1.48, 2.8] },
   { progress: 0.08, position: [0.0, 1.5, 4.35], lookAt: [0.0, 1.46, 2.1] },
-  // Passing through doorway threshold
-  { progress: 0.16, position: [0.06, 1.48, 2.55], lookAt: [0.18, 1.38, -1.5] },
-  // Station 1: Main Ultrawide Monitor (Intro — frame monitor right of left HUD)
-  { progress: 0.25, position: [0.14, 1.36, -0.68], lookAt: [-0.08, 1.26, -2.42] },
-  // Transition left toward PC rig
-  { progress: 0.36, position: [-0.24, 1.35, -0.66], lookAt: [-0.58, 1.32, -2.45] },
-  // Station 2: Glass PC Tower & Neon Pegboard (Skills — frame rig left of right HUD)
-  { progress: 0.45, position: [-0.52, 1.35, -0.66], lookAt: [-0.98, 1.36, -2.55] },
-  // Transition right across desk
-  { progress: 0.56, position: [0.06, 1.32, -0.58], lookAt: [0.35, 1.22, -2.25] },
-  // Station 3: Secondary Screen & Desk Hologram (Projects — frame holo right of left HUD)
-  { progress: 0.66, position: [0.58, 1.28, -0.48], lookAt: [0.96, 1.16, -2.02] },
-  // Pan right & tilt up toward trophy wall
-  { progress: 0.77, position: [0.96, 1.48, -0.68], lookAt: [2.45, 1.66, -1.9] },
-  // Station 4: Backlit Trophy Shelf (Experience — frame shelf upper-right of bottom-left HUD)
-  { progress: 0.84, position: [1.14, 1.62, -0.84], lookAt: [3.75, 1.88, -2.05] },
+  // Entering doorway threshold
+  { progress: 0.16, position: [0.0, 1.46, 2.48], lookAt: [0.0, 1.36, -1.6] },
+  // Station 1: Main Ultrawide Monitor (Center Desk — Hero / Intro)
+  { progress: 0.25, position: [0.0, 1.33, -0.78], lookAt: [0.0, 1.3, -2.38] },
+  // Sweep smoothly toward Right PC Tower
+  { progress: 0.36, position: [0.34, 1.28, -1.04], lookAt: [0.76, 1.22, -2.18] },
+  // Station 2: Tempered-Glass PC Tower on Right (Zoom into internal Skills LCD)
+  { progress: 0.45, position: [0.56, 1.18, -1.48], lookAt: [1.32, 1.14, -1.98] },
+  // Glide cleanly across desk toward Left Open Laptop
+  { progress: 0.56, position: [-0.22, 1.26, -0.95], lookAt: [-0.62, 1.1, -2.08] },
+  // Station 3: Sleek Open Laptop on Left (Zoom into Projects Display)
+  { progress: 0.66, position: [-0.88, 1.1, -1.28], lookAt: [-1.22, 0.93, -1.92] },
+  // Pan right & tilt up toward Backlit Wall Shelf
+  { progress: 0.76, position: [0.42, 1.56, -0.88], lookAt: [2.25, 1.76, -1.65] },
+  // Station 4: Backlit Trophy Shelf & Experience Plaques (Right Wall)
+  { progress: 0.84, position: [1.38, 1.92, -1.35], lookAt: [3.9, 1.96, -1.35] },
   // Pull back into cinematic wide room framing
-  { progress: 0.91, position: [0.85, 1.78, 0.75], lookAt: [1.15, 1.46, -1.9] },
-  // Station 5: Wide Room Shot & Glowing Desk Terminal (Contact)
-  { progress: 0.97, position: [0.34, 1.9, 2.15], lookAt: [0.14, 1.24, -2.1] },
-  { progress: 1.0, position: [0.3, 1.92, 2.25], lookAt: [0.12, 1.24, -2.12] },
+  { progress: 0.91, position: [0.85, 1.82, 0.65], lookAt: [1.1, 1.48, -1.75] },
+  // Station 5: Wide Room Shot & Desk Contact Terminal
+  { progress: 0.97, position: [0.14, 1.84, 2.15], lookAt: [0.0, 1.22, -2.02] },
+  { progress: 1.0, position: [0.12, 1.85, 2.22], lookAt: [0.0, 1.22, -2.04] },
 ];
 
 function mapProgressToCurveU(progress: number): number {
@@ -76,7 +76,6 @@ export function CameraRig() {
     up: new THREE.Vector3(0, 1, 0),
   });
 
-  // Track subtle cursor position for idle parallax sway
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
@@ -93,7 +92,6 @@ export function CameraRig() {
     const { camera, size } = state;
     const scratch = scratchRef.current;
 
-    // Frame-rate independent damping of normalized scroll progress
     smoothProgressRef.current = THREE.MathUtils.damp(
       smoothProgressRef.current,
       scrollStore.targetProgress,
@@ -115,54 +113,51 @@ export function CameraRig() {
     posCurve.getPoint(curveU, scratch.pos);
     lookCurve.getPoint(curveU, scratch.look);
 
-    // Compute camera basis for idle head sway & portrait backoff
     scratch.forward.subVectors(scratch.look, scratch.pos).normalize();
     scratch.right.crossVectors(scratch.forward, scratch.up).normalize();
 
     const aspect = size.width / Math.max(size.height, 1);
     const isPortrait = aspect < 1;
 
-    // Gentle portrait backoff once clear of doorway so wide hardware stays framed
     if (isPortrait) {
       const insideRoom = THREE.MathUtils.smoothstep(
         smoothProgressRef.current,
         0.16,
         0.26
       );
-      const backoff = insideRoom * (1 - aspect) * 0.78;
+      const backoff = insideRoom * (1 - aspect) * 0.55;
       scratch.pos.addScaledVector(scratch.forward, -backoff);
     }
 
-    // Subtle idle head sway dampened while actively scrolling fast
+    // Gentle idle head sway
     const idleFactor = 1 - Math.min(dampedVelRef.current / 2.4, 0.65);
     swayXRef.current = THREE.MathUtils.damp(
       swayXRef.current,
-      scrollStore.pointerX * 0.065 * idleFactor,
+      scrollStore.pointerX * 0.05 * idleFactor,
       3.8,
       delta
     );
     swayYRef.current = THREE.MathUtils.damp(
       swayYRef.current,
-      scrollStore.pointerY * 0.042 * idleFactor,
+      scrollStore.pointerY * 0.032 * idleFactor,
       3.8,
       delta
     );
 
-    scratch.pos.addScaledVector(scratch.right, swayXRef.current * 0.65);
-    scratch.pos.y += swayYRef.current * 0.55;
-    scratch.look.addScaledVector(scratch.right, swayXRef.current * 1.15);
-    scratch.look.y += swayYRef.current * 0.9;
+    scratch.pos.addScaledVector(scratch.right, swayXRef.current * 0.55);
+    scratch.pos.y += swayYRef.current * 0.45;
+    scratch.look.addScaledVector(scratch.right, swayXRef.current);
+    scratch.look.y += swayYRef.current * 0.75;
 
     camera.position.copy(scratch.pos);
     camera.lookAt(scratch.look);
 
-    // Scroll-velocity FOV juice (+2 to +4 deg under vigorous scroll) + responsive FOV scaling
     if (camera instanceof THREE.PerspectiveCamera) {
       const baseFov =
-        aspect < 1.45
-          ? THREE.MathUtils.clamp(45 + (1.45 - aspect) * 20, 45, 64)
+        aspect < 1.38
+          ? THREE.MathUtils.clamp(45 + (1.38 - aspect) * 20, 45, 64)
           : 45;
-      const velocityBoost = Math.min(dampedVelRef.current * 1.45, 4.0);
+      const velocityBoost = Math.min(dampedVelRef.current * 1.4, 4.0);
       const targetFov = baseFov + velocityBoost;
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 7, delta);

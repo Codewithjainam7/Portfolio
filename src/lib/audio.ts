@@ -1,10 +1,8 @@
-// Procedural Web Audio engine — muted by default and requires explicit user toggle.
+// Subtle interaction-only Web Audio micro-sounds — OFF by default, zero continuous drones.
 
 class RoomAudioEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
-  private droneOscA: OscillatorNode | null = null;
-  private droneOscB: OscillatorNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private enabled = false;
 
   public isEnabled(): boolean {
@@ -19,107 +17,118 @@ class RoomAudioEngine {
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext;
       if (!AudioCtx) return null;
-
       this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0;
-      this.masterGain.connect(this.ctx.destination);
     }
     return this.ctx;
   }
 
-  private startAmbientDrone(): void {
-    if (!this.ctx || !this.masterGain || this.droneOscA) return;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 180;
-    filter.Q.value = 0.8;
-
-    const droneGain = this.ctx.createGain();
-    droneGain.gain.value = 0.06;
-
-    const oscA = this.ctx.createOscillator();
-    oscA.type = "sine";
-    oscA.frequency.value = 55; // A1 warm room hum
-
-    const oscB = this.ctx.createOscillator();
-    oscB.type = "triangle";
-    oscB.frequency.value = 82.41; // E2 soft fifth
-
-    oscA.connect(filter);
-    oscB.connect(filter);
-    filter.connect(droneGain);
-    droneGain.connect(this.masterGain);
-
-    oscA.start();
-    oscB.start();
-
-    this.droneOscA = oscA;
-    this.droneOscB = oscB;
+  private ensureNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const length = Math.floor(ctx.sampleRate * 0.2);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
   }
 
   public async setEnabled(next: boolean): Promise<boolean> {
     this.enabled = next;
+    if (!next) {
+      if (this.ctx && this.ctx.state === "running") {
+        await this.ctx.suspend();
+      }
+      return false;
+    }
+
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) {
+    if (!ctx) {
       this.enabled = false;
       return false;
     }
 
-    if (next) {
-      if (ctx.state === "suspended") {
-        await ctx.resume();
-      }
-      this.startAmbientDrone();
-      this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      this.masterGain.gain.setTargetAtTime(0.45, ctx.currentTime, 0.25);
-      this.playTick(660, 0.045);
-    } else {
-      this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      this.masterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    if (ctx.state === "suspended") {
+      await ctx.resume();
     }
-
-    return this.enabled;
+    this.playTick();
+    return true;
   }
 
-  public playTick(freq = 520, duration = 0.035): void {
-    if (!this.enabled || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+  /**
+   * Soft, low-pass filtered mechanical tick (~25ms, very low gain 0.04)
+   */
+  public playTick(): void {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.68, now + duration);
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
 
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
 
-    osc.connect(gain);
-    gain.connect(this.masterGain);
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.024);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(950, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.04, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
 
     osc.start(now);
-    osc.stop(now + duration + 0.01);
+    osc.stop(now + 0.028);
   }
 
-  public playStationChime(index: number): void {
-    const scale = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
-    const freq = scale[index % scale.length] ?? 440;
-    this.playTick(freq, 0.06);
+  /**
+   * Gentle, low-pass filtered air whoosh (~150ms, very low gain) for station jumps
+   */
+  public playWhoosh(): void {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const duration = 0.15;
+
+    const source = ctx.createBufferSource();
+    source.buffer = this.ensureNoiseBuffer(ctx);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(680, now);
+    filter.frequency.exponentialRampToValueAtTime(210, now + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.032, now + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    source.start(now);
+    source.stop(now + duration + 0.01);
   }
 
   public dispose(): void {
     try {
-      this.droneOscA?.stop();
-      this.droneOscB?.stop();
       this.ctx?.close();
     } catch {
-      // Ignore already-closed context errors during teardown
+      // Ignore already-closed audio context on unmount
     }
-    this.droneOscA = null;
-    this.droneOscB = null;
-    this.masterGain = null;
+    this.noiseBuffer = null;
     this.ctx = null;
     this.enabled = false;
   }

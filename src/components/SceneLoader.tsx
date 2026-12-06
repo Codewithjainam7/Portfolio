@@ -9,6 +9,7 @@ import {
   getActiveStation,
   PORTFOLIO_DATA,
   ProjectItem,
+  SkillCategory,
   StationId,
 } from "@/data/portfolio";
 import { roomAudio } from "@/lib/audio";
@@ -30,6 +31,9 @@ export function SceneLoader() {
 
   const [activeStationId, setActiveStationId] = useState<StationId>("door");
   const [showScrollPrompt, setShowScrollPrompt] = useState(true);
+  const [activeSkillCategory, setActiveSkillCategory] = useState<SkillCategory>(
+    PORTFOLIO_DATA.skills[0]
+  );
   const [selectedProject, setSelectedProject] = useState<ProjectItem>(
     PORTFOLIO_DATA.projects[0]
   );
@@ -75,7 +79,6 @@ export function SceneLoader() {
     }
   }, []);
 
-  // Lock page scroll while preloader runs
   useEffect(() => {
     if (isLiteMode || preloaderDone) {
       document.body.style.overflow = "";
@@ -87,7 +90,6 @@ export function SceneLoader() {
     };
   }, [isLiteMode, preloaderDone]);
 
-  // Lenis + GSAP ScrollTrigger sync in 3D mode
   useEffect(() => {
     if (isLiteMode || !preloaderDone) return;
 
@@ -123,7 +125,6 @@ export function SceneLoader() {
     gsap.ticker.add(tickerCb);
     gsap.ticker.lagSmoothing(0);
 
-    // Subscribe to damped 3D progress to trigger station HUD changes cleanly
     const unsubscribeProgress = scrollStore.subscribe((smoothProgress) => {
       const nextStation = getActiveStation(smoothProgress);
       if (nextStation.id !== lastStationRef.current) {
@@ -146,7 +147,6 @@ export function SceneLoader() {
     };
   }, [isLiteMode, preloaderDone]);
 
-  // Dispose Web Audio cleanly on full unmount
   useEffect(() => {
     return () => {
       roomAudio.dispose();
@@ -164,9 +164,10 @@ export function SceneLoader() {
   }
 
   return (
-    <main className="relative min-h-screen bg-[#050507] text-[#f5f7fa]">
+    <main className="relative min-h-screen bg-[#0b0d14] text-[#f5f7fa]">
       <Experience
-        activeAccentColor={selectedProject.accentColor}
+        activeSkillCategory={activeSkillCategory}
+        selectedProject={selectedProject}
         onShadersCompiled={handleShadersCompiled}
       />
 
@@ -180,6 +181,8 @@ export function SceneLoader() {
       <HudOverlay
         activeStationId={activeStationId}
         showScrollPrompt={showScrollPrompt}
+        activeSkillCategory={activeSkillCategory}
+        onSelectSkillCategory={setActiveSkillCategory}
         selectedProject={selectedProject}
         onSelectProject={setSelectedProject}
         onEnableLiteMode={handleEnableLiteMode}
@@ -187,7 +190,6 @@ export function SceneLoader() {
         onToggleSound={handleToggleSound}
       />
 
-      {/* Scroll spacer providing 600vh real document scroll range for Lenis */}
       <div
         className="pointer-events-none relative h-[600vh]"
         aria-hidden="true"

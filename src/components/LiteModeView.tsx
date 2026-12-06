@@ -43,7 +43,7 @@ export function LiteModeView({
     try {
       await navigator.clipboard.writeText(PORTFOLIO_DATA.profile.email);
       setEmailCopied(true);
-      roomAudio.playTick(680, 0.05);
+      roomAudio.playTick();
       setTimeout(() => setEmailCopied(false), 2400);
     } catch {
       // Ignore clipboard failure
@@ -115,7 +115,7 @@ export function LiteModeView({
             <button
               type="button"
               onClick={() => {
-                roomAudio.playTick(560, 0.05);
+                roomAudio.playWhoosh();
                 onEnable3DMode();
               }}
               className="flex items-center gap-1.5 rounded-full bg-[#22d3ee] px-3.5 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-[#67e8f9]"
