@@ -63,7 +63,11 @@ function createNightstandClockTexture(): THREE.CanvasTexture {
 }
 
 export function BedroomProps() {
+  const chairRootRef = useRef<THREE.Group>(null);
   const chairSwivelRef = useRef<THREE.Group>(null);
+  const curtainLeftRef = useRef<THREE.Group>(null);
+  const curtainRightRef = useRef<THREE.Group>(null);
+  const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const turntablePlatterRef = useRef<THREE.Group>(null);
   const tonearmRef = useRef<THREE.Group>(null);
   const platterVelRef = useRef(0);
@@ -78,6 +82,58 @@ export function BedroomProps() {
     const fabricMaps = createLinenFabricMaps(4, 4);
     const shadowTex = createContactShadowTexture();
     const skylineTex = createNightSkylineTexture();
+
+    // Sculpted Lathe ceramic vase profile for corner floor plant
+    const vaseProfile = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.115, 0.0),
+      new THREE.Vector2(0.14, 0.05),
+      new THREE.Vector2(0.175, 0.18),
+      new THREE.Vector2(0.182, 0.28),
+      new THREE.Vector2(0.155, 0.35),
+      new THREE.Vector2(0.165, 0.38),
+      new THREE.Vector2(0.145, 0.38),
+    ];
+    const potGeo = new THREE.LatheGeometry(vaseProfile, 28);
+
+    // 6 organically curving TubeGeometry plant stems
+    const stemCurves = [
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.35, 0),
+        new THREE.Vector3(0.03, 0.56, 0.04),
+        new THREE.Vector3(0.09, 0.72, 0.1),
+      ]),
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.02, 0.35, 0.02),
+        new THREE.Vector3(-0.1, 0.52, 0.08),
+        new THREE.Vector3(-0.2, 0.65, 0.14),
+      ]),
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.02, 0.35, -0.02),
+        new THREE.Vector3(0.11, 0.54, -0.07),
+        new THREE.Vector3(0.22, 0.66, -0.14),
+      ]),
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.01, 0.35, 0.03),
+        new THREE.Vector3(0.04, 0.6, -0.09),
+        new THREE.Vector3(0.08, 0.78, -0.2),
+      ]),
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.03, 0.35, -0.01),
+        new THREE.Vector3(-0.12, 0.58, -0.06),
+        new THREE.Vector3(-0.22, 0.73, -0.13),
+      ]),
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.35, 0),
+        new THREE.Vector3(-0.02, 0.65, 0.02),
+        new THREE.Vector3(-0.04, 0.88, 0.06),
+      ]),
+    ];
+    const stemGeos = stemCurves.map(
+      (c) => new THREE.TubeGeometry(c, 16, 0.0085, 8, false)
+    );
+    const leafEnds = stemCurves.map((c) => c.getPoint(1));
+
     return {
       rugTex,
       clockTex,
@@ -86,6 +142,9 @@ export function BedroomProps() {
       fabricMaps,
       shadowTex,
       skylineTex,
+      potGeo,
+      stemGeos,
+      leafEnds,
     };
   }, []);
 
@@ -98,23 +157,61 @@ export function BedroomProps() {
       assets.fabricMaps.dispose();
       assets.shadowTex.dispose();
       assets.skylineTex.dispose();
+      assets.potGeo.dispose();
+      assets.stemGeos.forEach((g) => g.dispose());
     };
   }, [assets]);
 
-  // Grounded caster base; upper seat swivels smoothly + audio-reactive vinyl turntable & sleep halo mood
-  useFrame((_, rawDelta) => {
+  // Living room micro-animations: chair tuck-away + swivel, curtain night breeze, skyline beacon, turntable, and sleep halo
+  useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
+    const t = state.clock.elapsedTime;
     const p = scrollStore.smoothProgress;
+
+    // Smooth chair tuck-out during tight Desk/PC/Laptop stations so it never crowds framing, returning cleanly for Station 5
+    const tuckFactor =
+      THREE.MathUtils.smoothstep(p, 0.16, 0.25) *
+      (1 - THREE.MathUtils.smoothstep(p, 0.72, 0.86));
+    if (chairRootRef.current) {
+      chairRootRef.current.position.x = THREE.MathUtils.damp(
+        chairRootRef.current.position.x,
+        0.56 + tuckFactor * 0.3,
+        4.2,
+        delta
+      );
+      chairRootRef.current.position.z = THREE.MathUtils.damp(
+        chairRootRef.current.position.z,
+        -0.96 + tuckFactor * 0.2,
+        4.2,
+        delta
+      );
+    }
 
     const swivel = chairSwivelRef.current;
     if (swivel) {
-      const targetSwivel = -0.68 - Math.sin(p * Math.PI * 1.4) * 0.18;
+      const targetSwivel = -0.68 - Math.sin(p * Math.PI * 1.4) * 0.18 + tuckFactor * 0.26;
       swivel.rotation.y = THREE.MathUtils.damp(
         swivel.rotation.y,
         targetSwivel,
         4.5,
         delta
       );
+    }
+
+    // Subtle night-air curtain drape sway
+    if (curtainLeftRef.current) {
+      curtainLeftRef.current.rotation.z = Math.sin(t * 0.68) * 0.014;
+      curtainLeftRef.current.rotation.x = Math.cos(t * 0.54) * 0.01;
+    }
+    if (curtainRightRef.current) {
+      curtainRightRef.current.rotation.z = Math.sin(t * 0.68 + 0.9) * 0.014;
+      curtainRightRef.current.rotation.x = Math.cos(t * 0.54 + 0.6) * 0.01;
+    }
+
+    // Distant night skyline aviation warning beacon twinkle
+    if (beaconMatRef.current) {
+      const pulse = Math.pow(Math.max(0, Math.sin(t * 2.1)), 6);
+      beaconMatRef.current.emissiveIntensity = 0.25 + pulse * 1.75;
     }
 
     const soundOn = scrollStore.isSoundActive;
@@ -194,15 +291,6 @@ export function BedroomProps() {
           map={assets.shadowTex}
           transparent
           opacity={0.72}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh position={[0.56, 0.011, -0.96]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.92, 0.92]} />
-        <meshBasicMaterial
-          map={assets.shadowTex}
-          transparent
-          opacity={0.8}
           depthWrite={false}
         />
       </mesh>
@@ -469,12 +557,68 @@ export function BedroomProps() {
           </mesh>
         </group>
 
-        {/* Closed Notebook + Pen on Nightstand */}
-        <mesh position={[-0.08, 0.49, 0.14]} rotation={[0, 0.28, 0]}>
-          <boxGeometry args={[0.14, 0.016, 0.19]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.75} metalness={0.1} />
-        </mesh>
+        {/* Open Architectural Sketchbook (2 Creased Pages) + Ceramic Espresso Cup & Saucer */}
+        <group position={[-0.08, 0.488, 0.13]} rotation={[0, 0.28, 0]}>
+          <mesh position={[0, 0, 0]}>
+            <boxGeometry args={[0.16, 0.006, 0.2]} />
+            <meshStandardMaterial color="#181f2c" roughness={0.65} metalness={0.18} />
+          </mesh>
+          <mesh position={[-0.036, 0.006, 0]} rotation={[0, 0, 0.08]}>
+            <boxGeometry args={[0.072, 0.006, 0.188]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.88} />
+          </mesh>
+          <mesh position={[0.036, 0.006, 0]} rotation={[0, 0, -0.08]}>
+            <boxGeometry args={[0.072, 0.006, 0.188]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.88} />
+          </mesh>
+          {/* Fountain Pen resting along page crease */}
+          <mesh position={[0.02, 0.013, 0.01]} rotation={[Math.PI / 2, 0, 0.3]}>
+            <cylinderGeometry args={[0.0035, 0.003, 0.12, 10]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.22} metalness={0.92} />
+          </mesh>
+        </group>
+        {/* Nightstand Ceramic Espresso Cup + Saucer */}
+        <group position={[-0.14, 0.482, -0.06]}>
+          <mesh position={[0, 0.003, 0]}>
+            <cylinderGeometry args={[0.042, 0.028, 0.006, 18]} />
+            <meshStandardMaterial color="#273043" roughness={0.45} metalness={0.2} />
+          </mesh>
+          <mesh position={[0, 0.022, 0]}>
+            <cylinderGeometry args={[0.025, 0.02, 0.036, 18]} />
+            <meshStandardMaterial color="#1e2433" roughness={0.4} metalness={0.18} />
+          </mesh>
+        </group>
       </group>
+
+      {/* Architectural Brushed Titanium & Frosted Cylinder Bedside Wall Sconces */}
+      {[-0.44, 1.14].map((sz, sIdx) => (
+        <group key={sIdx} position={[-3.98, 1.38, sz]}>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.038, 0.038, 0.024, 18]} />
+            <meshStandardMaterial
+              color="#cbd5e1"
+              map={assets.metalMaps.map}
+              roughnessMap={assets.metalMaps.roughnessMap}
+              roughness={0.42}
+              metalness={0.88}
+            />
+          </mesh>
+          <mesh position={[0.035, 0, 0]}>
+            <boxGeometry args={[0.045, 0.016, 0.016]} />
+            <meshStandardMaterial color="#475569" roughness={0.35} metalness={0.9} />
+          </mesh>
+          <mesh position={[0.055, 0.035, 0]}>
+            <cylinderGeometry args={[0.028, 0.028, 0.14, 18]} />
+            <meshStandardMaterial
+              color="#fef3c7"
+              emissive="#fbbf24"
+              emissiveIntensity={1.05}
+              roughness={0.4}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      ))}
 
       {/* ==================== CORNER VINYL & BOOK CONSOLE (LEFT-FRONT) ==================== */}
       <group position={[-3.68, 0, 2.26]}>
@@ -727,26 +871,28 @@ export function BedroomProps() {
           </group>
         ))}
 
-        {/* Sculpted Multi-Fold Pleated Curtains */}
-        {[-0.82, 0.82].map((cx) => (
-          <group key={cx} position={[cx, -0.05, 0.075]}>
-            {[-0.08, -0.04, 0, 0.04, 0.08].map((px, pIdx) => (
-              <mesh key={pIdx} position={[px, 0, pIdx % 2 === 0 ? 0.014 : -0.008]}>
-                <cylinderGeometry args={[0.032, 0.036, 1.56, 14]} />
-                <meshStandardMaterial
-                  color="#181f2e"
-                  bumpMap={assets.fabricMaps.bumpMap}
-                  bumpScale={0.005}
-                  roughnessMap={assets.fabricMaps.roughnessMap}
-                  roughness={0.92}
-                  metalness={0.05}
-                />
-              </mesh>
-            ))}
+        {/* Sculpted Multi-Fold Pleated Curtains (Swaying in Night Breeze from Rod Hinge) */}
+        {[-0.82, 0.82].map((cx, cIdx) => (
+          <group key={cx} position={[cx, 0.72, 0.075]}>
+            <group ref={cIdx === 0 ? curtainLeftRef : curtainRightRef}>
+              {[-0.08, -0.04, 0, 0.04, 0.08].map((px, pIdx) => (
+                <mesh key={pIdx} position={[px, -0.77, pIdx % 2 === 0 ? 0.014 : -0.008]}>
+                  <cylinderGeometry args={[0.032, 0.036, 1.56, 14]} />
+                  <meshStandardMaterial
+                    color="#181f2e"
+                    bumpMap={assets.fabricMaps.bumpMap}
+                    bumpScale={0.005}
+                    roughnessMap={assets.fabricMaps.roughnessMap}
+                    roughness={0.92}
+                    metalness={0.05}
+                  />
+                </mesh>
+              ))}
+            </group>
           </group>
         ))}
 
-        {/* Moody Midnight City Skyline Window Backdrop + Tilted Matte Venetian Slats */}
+        {/* Moody Midnight City Skyline Window Backdrop + Blinking Beacon + Matte Venetian Slats */}
         <mesh position={[0, 0, 0.012]}>
           <planeGeometry args={[1.34, 1.2]} />
           <meshStandardMaterial
@@ -755,6 +901,16 @@ export function BedroomProps() {
             emissive="#ffffff"
             emissiveIntensity={0.92}
             roughness={0.22}
+          />
+        </mesh>
+        <mesh position={[-0.14, 0.14, 0.015]}>
+          <sphereGeometry args={[0.008, 8, 8]} />
+          <meshStandardMaterial
+            ref={beaconMatRef}
+            color="#f87171"
+            emissive="#ef4444"
+            emissiveIntensity={1.2}
+            toneMapped={false}
           />
         </mesh>
         {Array.from({ length: 12 }).map((_, bIdx) => {
@@ -768,44 +924,56 @@ export function BedroomProps() {
         })}
       </group>
 
-      {/* ==================== TALL POTTED FLOOR PLANT (RIGHT WALL BESIDE TROPHY SHELF) ==================== */}
+      {/* ==================== TALL SCULPTED BOTANICAL PLANT (LATHE VASE & CURVED FRONDS) ==================== */}
       <group position={[3.55, 0, 0.46]}>
-        <mesh position={[0, 0.18, 0]}>
-          <cylinderGeometry args={[0.17, 0.13, 0.36, 22]} />
-          <meshStandardMaterial color="#1f2737" roughness={0.58} metalness={0.24} />
+        <mesh geometry={assets.potGeo}>
+          <meshStandardMaterial color="#1f2737" roughness={0.56} metalness={0.24} />
         </mesh>
-        <mesh position={[0, 0.348, 0]}>
-          <torusGeometry args={[0.168, 0.009, 10, 24]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.3} metalness={0.88} />
+        <mesh position={[0, 0.376, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.158, 0.008, 10, 24]} />
+          <meshStandardMaterial color="#94a3b8" roughness={0.28} metalness={0.88} />
         </mesh>
         <mesh position={[0, 0.35, 0]}>
-          <cylinderGeometry args={[0.15, 0.15, 0.03, 18]} />
+          <cylinderGeometry args={[0.145, 0.145, 0.03, 18]} />
           <meshStandardMaterial color="#141821" roughness={0.95} />
         </mesh>
-        {/* Stems & Tapered Sculpted Leaves */}
-        {[
-          { r: [0.18, 0.2, 0.15], h: 0.56, c: "#166534" },
-          { r: [-0.35, 0.8, 0.3], h: 0.48, c: "#15803d" },
-          { r: [0.38, -0.5, -0.28], h: 0.5, c: "#15803d" },
-          { r: [0.42, 0.4, 0.12], h: 0.64, c: "#16a34a" },
-          { r: [-0.36, -0.7, 0.25], h: 0.58, c: "#166534" },
-          { r: [0.22, -1.9, 0.22], h: 0.52, c: "#15803d" },
-        ].map((leaf, i) => (
-          <group key={i} rotation={leaf.r as [number, number, number]}>
-            <mesh position={[0, leaf.h * 0.45, 0]}>
-              <cylinderGeometry args={[0.008, 0.013, leaf.h, 8]} />
-              <meshStandardMaterial color="#14532d" roughness={0.7} />
-            </mesh>
-            <mesh position={[0, leaf.h * 0.9, 0.055]} rotation={[0.92, 0, 0]} scale={[1.15, 1, 0.14]}>
-              <coneGeometry args={[0.085, 0.24, 6]} />
-              <meshStandardMaterial color={leaf.c} roughness={0.58} metalness={0.05} />
-            </mesh>
-          </group>
-        ))}
+        {/* Organic Arched Tube Stems & Layered Teardrop Leaves */}
+        {assets.stemGeos.map((geo, i) => {
+          const tip = assets.leafEnds[i];
+          const rotY = (i / 6) * Math.PI * 2;
+          return (
+            <group key={i}>
+              <mesh geometry={geo}>
+                <meshStandardMaterial color="#14532d" roughness={0.68} />
+              </mesh>
+              <mesh
+                position={[tip.x, tip.y, tip.z]}
+                rotation={[0.85, rotY, 0.18]}
+                scale={[1.25, 1, 0.14]}
+              >
+                <coneGeometry args={[0.09, 0.25, 8]} />
+                <meshStandardMaterial
+                  color={i % 2 === 0 ? "#15803d" : "#16a34a"}
+                  roughness={0.56}
+                  metalness={0.05}
+                />
+              </mesh>
+            </group>
+          );
+        })}
       </group>
 
-      {/* ==================== DESIGNER ERGONOMIC STUDIO CHAIR (GROUNDED BASE, SMOOTH SWIVEL) ==================== */}
-      <group position={[0.56, 0, -0.96]}>
+      {/* ==================== DESIGNER ERGONOMIC STUDIO CHAIR (DYNAMIC TUCK-AWAY + SMOOTH SWIVEL) ==================== */}
+      <group ref={chairRootRef} position={[0.56, 0, -0.96]}>
+        <mesh position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.92, 0.92]} />
+          <meshBasicMaterial
+            map={assets.shadowTex}
+            transparent
+            opacity={0.8}
+            depthWrite={false}
+          />
+        </mesh>
         {/* Grounded 5-Star Spider Base + Dual-Wheel Casters */}
         <mesh position={[0, 0.065, 0]}>
           <cylinderGeometry args={[0.045, 0.055, 0.055, 16]} />

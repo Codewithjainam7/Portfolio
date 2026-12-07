@@ -233,15 +233,18 @@ export function CameraRig() {
     const lockAmount = Math.max(pcBlendRef.current, laptopBlendRef.current);
     const idleFactor =
       (1 - lockAmount) * (1 - Math.min(dampedVelRef.current / 2.4, 0.65));
+    const t = state.clock.elapsedTime;
+    const idleBreathY = Math.sin(t * 0.85) * 0.0032 * idleFactor;
+    const idleBreathX = Math.cos(t * 0.62) * 0.0022 * idleFactor;
     swayXRef.current = THREE.MathUtils.damp(
       swayXRef.current,
-      scrollStore.pointerX * 0.042 * idleFactor,
+      scrollStore.pointerX * 0.042 * idleFactor + idleBreathX,
       3.4,
       delta
     );
     swayYRef.current = THREE.MathUtils.damp(
       swayYRef.current,
-      scrollStore.pointerY * 0.026 * idleFactor,
+      scrollStore.pointerY * 0.026 * idleFactor + idleBreathY,
       3.4,
       delta
     );
