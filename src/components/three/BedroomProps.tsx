@@ -1,8 +1,15 @@
 "use client";
 
+import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import {
+  createBrushedMetalMaps,
+  createContactShadowTexture,
+  createLinenFabricMaps,
+  createSmokedWalnutMaps,
+} from "./pbrMaterials";
 import { scrollStore } from "@/lib/scrollState";
 
 function createWovenRugTexture(): THREE.CanvasTexture {
@@ -60,13 +67,21 @@ export function BedroomProps() {
   const assets = useMemo(() => {
     const rugTex = createWovenRugTexture();
     const clockTex = createNightstandClockTexture();
-    return { rugTex, clockTex };
+    const walnutMaps = createSmokedWalnutMaps(2, 1);
+    const metalMaps = createBrushedMetalMaps(2, 2);
+    const fabricMaps = createLinenFabricMaps(4, 4);
+    const shadowTex = createContactShadowTexture();
+    return { rugTex, clockTex, walnutMaps, metalMaps, fabricMaps, shadowTex };
   }, []);
 
   useEffect(() => {
     return () => {
       assets.rugTex.dispose();
       assets.clockTex.dispose();
+      assets.walnutMaps.dispose();
+      assets.metalMaps.dispose();
+      assets.fabricMaps.dispose();
+      assets.shadowTex.dispose();
     };
   }, [assets]);
 
@@ -92,8 +107,57 @@ export function BedroomProps() {
         <planeGeometry args={[6.1, 3.9]} />
         <meshStandardMaterial
           map={assets.rugTex}
+          bumpMap={assets.fabricMaps.bumpMap}
+          bumpScale={0.004}
           roughness={0.94}
           metalness={0.04}
+        />
+      </mesh>
+
+      {/* Contact Shadows for Floor Furniture */}
+      <mesh position={[-3.02, 0.011, 0.02]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.55, 1.92]} />
+        <meshBasicMaterial
+          map={assets.shadowTex}
+          transparent
+          opacity={0.78}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[-3.7, 0.011, 1.46]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.82, 0.82]} />
+        <meshBasicMaterial
+          map={assets.shadowTex}
+          transparent
+          opacity={0.75}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[-3.68, 0.011, 2.26]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.78, 1.05]} />
+        <meshBasicMaterial
+          map={assets.shadowTex}
+          transparent
+          opacity={0.75}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[3.55, 0.005, 0.46]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.62, 0.62]} />
+        <meshBasicMaterial
+          map={assets.shadowTex}
+          transparent
+          opacity={0.72}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0.56, 0.011, -0.96]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.92, 0.92]} />
+        <meshBasicMaterial
+          map={assets.shadowTex}
+          transparent
+          opacity={0.8}
+          depthWrite={false}
         />
       </mesh>
       <mesh position={[-0.65, 0.006, -0.75]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -112,10 +176,17 @@ export function BedroomProps() {
         />
 
         {/* Platform Frame */}
-        <mesh position={[0, 0.14, 0]}>
-          <boxGeometry args={[2.04, 0.16, 1.48]} />
-          <meshStandardMaterial color="#181c26" roughness={0.55} metalness={0.25} />
-        </mesh>
+        <RoundedBox args={[2.04, 0.16, 1.48]} radius={0.025} smoothness={4} position={[0, 0.14, 0]}>
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.005}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.88}
+            metalness={0.14}
+          />
+        </RoundedBox>
         {[
           [-0.86, 0.03, -0.62],
           [0.86, 0.03, -0.62],
@@ -123,23 +194,48 @@ export function BedroomProps() {
           [0.86, 0.03, 0.62],
         ].map(([fx, fy, fz], idx) => (
           <mesh key={idx} position={[fx, fy, fz]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.06, 12]} />
-            <meshStandardMaterial color="#0e121b" roughness={0.4} metalness={0.7} />
+            <cylinderGeometry args={[0.04, 0.04, 0.06, 16]} />
+            <meshStandardMaterial
+              color="#cbd5e1"
+              map={assets.metalMaps.map}
+              roughnessMap={assets.metalMaps.roughnessMap}
+              roughness={0.65}
+              metalness={0.82}
+            />
           </mesh>
         ))}
 
         {/* Upholstered Headboard Backing + 7 Vertical Tufted Channels */}
-        <mesh position={[-0.96, 0.62, 0]}>
-          <boxGeometry args={[0.09, 0.92, 1.56]} />
-          <meshStandardMaterial color="#191e2b" roughness={0.82} metalness={0.1} />
-        </mesh>
+        <RoundedBox args={[0.09, 0.92, 1.56]} radius={0.02} smoothness={4} position={[-0.96, 0.62, 0]}>
+          <meshStandardMaterial
+            color="#d8e2f0"
+            map={assets.fabricMaps.map}
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.004}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.95}
+            metalness={0.05}
+          />
+        </RoundedBox>
         {Array.from({ length: 7 }).map((_, cIdx) => {
           const cz = -0.66 + cIdx * 0.22;
           return (
-            <mesh key={cIdx} position={[-0.905, 0.64, cz]}>
-              <boxGeometry args={[0.04, 0.84, 0.195]} />
-              <meshStandardMaterial color="#23293a" roughness={0.85} metalness={0.08} />
-            </mesh>
+            <RoundedBox
+              key={cIdx}
+              args={[0.045, 0.84, 0.195]}
+              radius={0.016}
+              smoothness={4}
+              position={[-0.905, 0.64, cz]}
+            >
+              <meshStandardMaterial
+                color="#2a3247"
+                bumpMap={assets.fabricMaps.bumpMap}
+                bumpScale={0.006}
+                roughnessMap={assets.fabricMaps.roughnessMap}
+                roughness={0.94}
+                metalness={0.06}
+              />
+            </RoundedBox>
           );
         })}
 
@@ -154,54 +250,127 @@ export function BedroomProps() {
           />
         </mesh>
 
-        {/* Thick Mattress */}
-        <mesh position={[0.03, 0.31, 0]}>
-          <boxGeometry args={[1.92, 0.2, 1.38]} />
-          <meshStandardMaterial color="#2a3142" roughness={0.88} metalness={0.04} />
-        </mesh>
+        {/* Thick Contoured Mattress */}
+        <RoundedBox args={[1.92, 0.2, 1.38]} radius={0.045} smoothness={4} position={[0.03, 0.31, 0]}>
+          <meshStandardMaterial
+            color="#353e54"
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.005}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.92}
+            metalness={0.04}
+          />
+        </RoundedBox>
 
         {/* Layered Folded Duvet & Asymmetric Throw Blanket */}
-        <mesh position={[0.28, 0.39, 0]}>
-          <boxGeometry args={[1.38, 0.09, 1.42]} />
-          <meshStandardMaterial color="#1c2231" roughness={0.9} metalness={0.05} />
-        </mesh>
-        <mesh position={[-0.36, 0.435, 0]}>
-          <boxGeometry args={[0.24, 0.045, 1.42]} />
-          <meshStandardMaterial color="#313b52" roughness={0.88} metalness={0.05} />
-        </mesh>
+        <RoundedBox args={[1.38, 0.1, 1.42]} radius={0.035} smoothness={4} position={[0.28, 0.39, 0]}>
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.fabricMaps.map}
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.006}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.95}
+            metalness={0.04}
+          />
+        </RoundedBox>
+        <RoundedBox args={[0.24, 0.055, 1.42]} radius={0.022} smoothness={4} position={[-0.36, 0.435, 0]}>
+          <meshStandardMaterial
+            color="#38445e"
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.005}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.94}
+            metalness={0.04}
+          />
+        </RoundedBox>
         {/* Corner Throw Blanket */}
-        <mesh position={[0.64, 0.44, 0.28]} rotation={[0, 0.08, 0]}>
-          <boxGeometry args={[0.58, 0.035, 0.88]} />
-          <meshStandardMaterial color="#283548" roughness={0.92} metalness={0.04} />
-        </mesh>
+        <RoundedBox
+          args={[0.58, 0.04, 0.88]}
+          radius={0.016}
+          smoothness={4}
+          position={[0.64, 0.44, 0.28]}
+          rotation={[0, 0.08, 0]}
+        >
+          <meshStandardMaterial
+            color="#2c3c54"
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.008}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.96}
+            metalness={0.04}
+          />
+        </RoundedBox>
 
         {/* 3 Angled Plush Pillows */}
         {[-0.38, 0.38].map((pz) => (
-          <mesh key={pz} position={[-0.72, 0.48, pz]} rotation={[0, 0, -0.28]}>
-            <boxGeometry args={[0.32, 0.12, 0.56]} />
-            <meshStandardMaterial color="#38435d" roughness={0.88} metalness={0.04} />
-          </mesh>
+          <RoundedBox
+            key={pz}
+            args={[0.32, 0.125, 0.56]}
+            radius={0.048}
+            smoothness={4}
+            position={[-0.72, 0.48, pz]}
+            rotation={[0, 0, -0.28]}
+          >
+            <meshStandardMaterial
+              color="#414e6b"
+              bumpMap={assets.fabricMaps.bumpMap}
+              bumpScale={0.005}
+              roughnessMap={assets.fabricMaps.roughnessMap}
+              roughness={0.92}
+              metalness={0.04}
+            />
+          </RoundedBox>
         ))}
-        <mesh position={[-0.58, 0.5, 0]} rotation={[0, 0.08, -0.35]}>
-          <boxGeometry args={[0.24, 0.1, 0.4]} />
-          <meshStandardMaterial color="#253047" roughness={0.85} metalness={0.06} />
-        </mesh>
+        <RoundedBox
+          args={[0.24, 0.105, 0.4]}
+          radius={0.042}
+          smoothness={4}
+          position={[-0.58, 0.5, 0]}
+          rotation={[0, 0.08, -0.35]}
+        >
+          <meshStandardMaterial
+            color="#2b3854"
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.006}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.9}
+            metalness={0.06}
+          />
+        </RoundedBox>
       </group>
 
       {/* ==================== BEDSIDE NIGHTSTAND, LAMP, CLOCK & SKETCHBOOK ==================== */}
       <group position={[-3.7, 0, 1.46]}>
-        <mesh position={[0, 0.24, 0]}>
-          <boxGeometry args={[0.48, 0.48, 0.5]} />
-          <meshStandardMaterial color="#181d28" roughness={0.55} metalness={0.28} />
-        </mesh>
-        <mesh position={[0.244, 0.32, 0]}>
-          <boxGeometry args={[0.01, 0.015, 0.14]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.25} metalness={0.9} />
-        </mesh>
-        <mesh position={[0.244, 0.14, 0]}>
-          <boxGeometry args={[0.01, 0.015, 0.14]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.25} metalness={0.9} />
-        </mesh>
+        <RoundedBox args={[0.48, 0.48, 0.5]} radius={0.018} smoothness={4} position={[0, 0.24, 0]}>
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.005}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.85}
+            metalness={0.16}
+          />
+        </RoundedBox>
+        <RoundedBox args={[0.014, 0.018, 0.14]} radius={0.004} smoothness={3} position={[0.244, 0.32, 0]}>
+          <meshStandardMaterial
+            color="#e2e8f0"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.55}
+            metalness={0.88}
+          />
+        </RoundedBox>
+        <RoundedBox args={[0.014, 0.018, 0.14]} radius={0.004} smoothness={3} position={[0.244, 0.14, 0]}>
+          <meshStandardMaterial
+            color="#e2e8f0"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.55}
+            metalness={0.88}
+          />
+        </RoundedBox>
 
         {/* Warm Ambient Table Lamp */}
         <group position={[0, 0.48, -0.06]}>
@@ -251,30 +420,47 @@ export function BedroomProps() {
 
       {/* ==================== CORNER VINYL & BOOK CONSOLE (LEFT-FRONT) ==================== */}
       <group position={[-3.68, 0, 2.26]}>
-        <mesh position={[0, 0.36, 0]}>
-          <boxGeometry args={[0.46, 0.72, 0.72]} />
-          <meshStandardMaterial color="#161b26" roughness={0.58} metalness={0.25} />
-        </mesh>
+        <RoundedBox args={[0.46, 0.72, 0.72]} radius={0.018} smoothness={4} position={[0, 0.36, 0]}>
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.005}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.85}
+            metalness={0.16}
+          />
+        </RoundedBox>
         {/* Shelf Recess + Vinyl Sleeves */}
         <mesh position={[0.04, 0.38, 0]}>
           <boxGeometry args={[0.4, 0.28, 0.64]} />
           <meshStandardMaterial color="#0e121a" roughness={0.8} metalness={0.1} />
         </mesh>
         {[-0.22, -0.14, -0.06, 0.02, 0.12, 0.2].map((vz, idx) => (
-          <mesh key={idx} position={[0.06, 0.38, vz]}>
-            <boxGeometry args={[0.28, 0.24, 0.024]} />
+          <RoundedBox
+            key={idx}
+            args={[0.28, 0.24, 0.024]}
+            radius={0.004}
+            smoothness={2}
+            position={[0.06, 0.38, vz]}
+          >
             <meshStandardMaterial
               color={idx % 2 === 0 ? "#1e293b" : "#312e81"}
               roughness={0.65}
               metalness={0.15}
             />
-          </mesh>
+          </RoundedBox>
         ))}
         {/* Sleek Minimalist Turntable on Top */}
-        <mesh position={[0, 0.74, 0]}>
-          <boxGeometry args={[0.34, 0.032, 0.42]} />
-          <meshStandardMaterial color="#1d2433" roughness={0.35} metalness={0.72} />
-        </mesh>
+        <RoundedBox args={[0.34, 0.032, 0.42]} radius={0.008} smoothness={3} position={[0, 0.74, 0]}>
+          <meshStandardMaterial
+            color="#cbd5e1"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.68}
+            metalness={0.78}
+          />
+        </RoundedBox>
         <mesh position={[0, 0.762, -0.03]}>
           <cylinderGeometry args={[0.135, 0.135, 0.01, 24]} />
           <meshStandardMaterial color="#0f131d" roughness={0.4} metalness={0.5} />
@@ -463,10 +649,21 @@ export function BedroomProps() {
           const ang = (arm / 5) * Math.PI * 2;
           return (
             <group key={arm} rotation={[0, ang, 0]}>
-              <mesh position={[0.165, 0.058, 0]} rotation={[0, 0, -0.08]}>
-                <boxGeometry args={[0.31, 0.022, 0.032]} />
-                <meshStandardMaterial color="#232c3f" roughness={0.28} metalness={0.86} />
-              </mesh>
+              <RoundedBox
+                args={[0.31, 0.024, 0.034]}
+                radius={0.008}
+                smoothness={3}
+                position={[0.165, 0.058, 0]}
+                rotation={[0, 0, -0.08]}
+              >
+                <meshStandardMaterial
+                  color="#cbd5e1"
+                  map={assets.metalMaps.map}
+                  roughnessMap={assets.metalMaps.roughnessMap}
+                  roughness={0.55}
+                  metalness={0.86}
+                />
+              </RoundedBox>
               <mesh position={[0.3, 0.025, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.025, 0.025, 0.03, 14]} />
                 <meshStandardMaterial color="#10141e" roughness={0.65} metalness={0.25} />
@@ -484,79 +681,171 @@ export function BedroomProps() {
         {/* Smoothly Swiveling Seat & Ergonomic Backrest Assembly */}
         <group ref={chairSwivelRef} rotation={[0, -0.68, 0]}>
           {/* Hydraulic Tilt Housing & Lever */}
-          <mesh position={[0, 0.4, 0]}>
-            <boxGeometry args={[0.18, 0.04, 0.2]} />
-            <meshStandardMaterial color="#181e2b" roughness={0.35} metalness={0.85} />
-          </mesh>
+          <RoundedBox args={[0.18, 0.042, 0.2]} radius={0.01} smoothness={3} position={[0, 0.4, 0]}>
+            <meshStandardMaterial
+              color="#cbd5e1"
+              map={assets.metalMaps.map}
+              roughnessMap={assets.metalMaps.roughnessMap}
+              roughness={0.58}
+              metalness={0.86}
+            />
+          </RoundedBox>
           <mesh position={[0.16, 0.39, 0.04]} rotation={[0, 0, 0.1]}>
             <cylinderGeometry args={[0.005, 0.005, 0.14, 8]} />
             <meshStandardMaterial color="#64748b" roughness={0.3} metalness={0.9} />
           </mesh>
 
           {/* Waterfall-Edge Seat Cushion + Side Bolsters */}
-          <mesh position={[0, 0.445, 0.01]}>
-            <boxGeometry args={[0.48, 0.072, 0.46]} />
-            <meshStandardMaterial color="#1a202e" roughness={0.76} metalness={0.14} />
-          </mesh>
+          <RoundedBox args={[0.48, 0.072, 0.46]} radius={0.026} smoothness={4} position={[0, 0.445, 0.01]}>
+            <meshStandardMaterial
+              color="#ffffff"
+              map={assets.fabricMaps.map}
+              bumpMap={assets.fabricMaps.bumpMap}
+              bumpScale={0.005}
+              roughnessMap={assets.fabricMaps.roughnessMap}
+              roughness={0.9}
+              metalness={0.1}
+            />
+          </RoundedBox>
           <mesh position={[0, 0.435, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.032, 0.032, 0.47, 12, 1, false, 0, Math.PI]} />
-            <meshStandardMaterial color="#1a202e" roughness={0.76} metalness={0.14} />
+            <cylinderGeometry args={[0.032, 0.032, 0.47, 16, 1, false, 0, Math.PI]} />
+            <meshStandardMaterial
+              color="#ffffff"
+              map={assets.fabricMaps.map}
+              bumpMap={assets.fabricMaps.bumpMap}
+              bumpScale={0.005}
+              roughnessMap={assets.fabricMaps.roughnessMap}
+              roughness={0.9}
+              metalness={0.1}
+            />
           </mesh>
-          <mesh position={[-0.22, 0.472, 0]} rotation={[0, 0, 0.2]}>
-            <boxGeometry args={[0.065, 0.065, 0.43]} />
-            <meshStandardMaterial color="#252e42" roughness={0.72} metalness={0.16} />
-          </mesh>
-          <mesh position={[0.22, 0.472, 0]} rotation={[0, 0, -0.2]}>
-            <boxGeometry args={[0.065, 0.065, 0.43]} />
-            <meshStandardMaterial color="#252e42" roughness={0.72} metalness={0.16} />
-          </mesh>
+          <RoundedBox
+            args={[0.068, 0.068, 0.43]}
+            radius={0.024}
+            smoothness={4}
+            position={[-0.22, 0.472, 0]}
+            rotation={[0, 0, 0.2]}
+          >
+            <meshStandardMaterial
+              color="#2b354b"
+              bumpMap={assets.fabricMaps.bumpMap}
+              bumpScale={0.005}
+              roughnessMap={assets.fabricMaps.roughnessMap}
+              roughness={0.86}
+              metalness={0.12}
+            />
+          </RoundedBox>
+          <RoundedBox
+            args={[0.068, 0.068, 0.43]}
+            radius={0.024}
+            smoothness={4}
+            position={[0.22, 0.472, 0]}
+            rotation={[0, 0, -0.2]}
+          >
+            <meshStandardMaterial
+              color="#2b354b"
+              bumpMap={assets.fabricMaps.bumpMap}
+              bumpScale={0.005}
+              roughnessMap={assets.fabricMaps.roughnessMap}
+              roughness={0.86}
+              metalness={0.12}
+            />
+          </RoundedBox>
 
           {/* T-Shaped Adjustable Armrests */}
           {[-0.275, 0.275].map((ax) => (
             <group key={ax} position={[ax, 0.56, 0.02]}>
-              <mesh position={[0, -0.065, 0]}>
-                <boxGeometry args={[0.026, 0.14, 0.036]} />
-                <meshStandardMaterial color="#20283a" roughness={0.32} metalness={0.85} />
-              </mesh>
-              <mesh position={[0, 0.018, 0.02]}>
-                <boxGeometry args={[0.072, 0.024, 0.25]} />
-                <meshStandardMaterial color="#161b26" roughness={0.7} metalness={0.18} />
-              </mesh>
+              <RoundedBox args={[0.026, 0.14, 0.036]} radius={0.006} smoothness={3} position={[0, -0.065, 0]}>
+                <meshStandardMaterial
+                  color="#cbd5e1"
+                  map={assets.metalMaps.map}
+                  roughnessMap={assets.metalMaps.roughnessMap}
+                  roughness={0.62}
+                  metalness={0.84}
+                />
+              </RoundedBox>
+              <RoundedBox args={[0.074, 0.026, 0.25]} radius={0.01} smoothness={4} position={[0, 0.018, 0.02]}>
+                <meshStandardMaterial
+                  color="#181f2c"
+                  bumpMap={assets.fabricMaps.bumpMap}
+                  bumpScale={0.003}
+                  roughness={0.72}
+                  metalness={0.16}
+                />
+              </RoundedBox>
             </group>
           ))}
 
           {/* Aluminum Rear Spine Bracket */}
-          <mesh position={[0, 0.54, -0.21]} rotation={[-0.28, 0, 0]}>
-            <boxGeometry args={[0.075, 0.28, 0.026]} />
-            <meshStandardMaterial color="#2a354b" roughness={0.28} metalness={0.88} />
-          </mesh>
+          <RoundedBox
+            args={[0.075, 0.28, 0.028]}
+            radius={0.008}
+            smoothness={3}
+            position={[0, 0.54, -0.21]}
+            rotation={[-0.28, 0, 0]}
+          >
+            <meshStandardMaterial
+              color="#dbeafe"
+              map={assets.metalMaps.map}
+              roughnessMap={assets.metalMaps.roughnessMap}
+              roughness={0.55}
+              metalness={0.88}
+            />
+          </RoundedBox>
 
           {/* Contoured Ribbed Backrest + Lumbar + Headrest */}
           <group position={[0, 0.84, -0.22]} rotation={[-0.12, 0, 0]}>
             {/* Outer Ergonomic Frame */}
-            <mesh position={[-0.195, 0, 0]}>
-              <boxGeometry args={[0.034, 0.72, 0.04]} />
-              <meshStandardMaterial color="#232c3f" roughness={0.34} metalness={0.82} />
-            </mesh>
-            <mesh position={[0.195, 0, 0]}>
-              <boxGeometry args={[0.034, 0.72, 0.04]} />
-              <meshStandardMaterial color="#232c3f" roughness={0.34} metalness={0.82} />
-            </mesh>
-            <mesh position={[0, 0.345, 0]}>
-              <boxGeometry args={[0.42, 0.035, 0.04]} />
-              <meshStandardMaterial color="#232c3f" roughness={0.34} metalness={0.82} />
-            </mesh>
-            <mesh position={[0, -0.345, 0]}>
-              <boxGeometry args={[0.42, 0.035, 0.04]} />
-              <meshStandardMaterial color="#232c3f" roughness={0.34} metalness={0.82} />
-            </mesh>
+            <RoundedBox args={[0.036, 0.72, 0.042]} radius={0.01} smoothness={3} position={[-0.195, 0, 0]}>
+              <meshStandardMaterial
+                color="#cbd5e1"
+                map={assets.metalMaps.map}
+                roughnessMap={assets.metalMaps.roughnessMap}
+                roughness={0.64}
+                metalness={0.84}
+              />
+            </RoundedBox>
+            <RoundedBox args={[0.036, 0.72, 0.042]} radius={0.01} smoothness={3} position={[0.195, 0, 0]}>
+              <meshStandardMaterial
+                color="#cbd5e1"
+                map={assets.metalMaps.map}
+                roughnessMap={assets.metalMaps.roughnessMap}
+                roughness={0.64}
+                metalness={0.84}
+              />
+            </RoundedBox>
+            <RoundedBox args={[0.42, 0.036, 0.042]} radius={0.01} smoothness={3} position={[0, 0.345, 0]}>
+              <meshStandardMaterial
+                color="#cbd5e1"
+                map={assets.metalMaps.map}
+                roughnessMap={assets.metalMaps.roughnessMap}
+                roughness={0.64}
+                metalness={0.84}
+              />
+            </RoundedBox>
+            <RoundedBox args={[0.42, 0.036, 0.042]} radius={0.01} smoothness={3} position={[0, -0.345, 0]}>
+              <meshStandardMaterial
+                color="#cbd5e1"
+                map={assets.metalMaps.map}
+                roughnessMap={assets.metalMaps.roughnessMap}
+                roughness={0.64}
+                metalness={0.84}
+              />
+            </RoundedBox>
 
             {/* Contoured Mesh/Slatted Spine Ribs */}
             {[-0.24, -0.15, -0.06, 0.03, 0.12, 0.21].map((ry) => (
-              <mesh key={ry} position={[0, ry, 0.008]}>
-                <boxGeometry args={[0.37, 0.055, 0.028]} />
-                <meshStandardMaterial color="#181e2c" roughness={0.78} metalness={0.12} />
-              </mesh>
+              <RoundedBox key={ry} args={[0.37, 0.056, 0.028]} radius={0.01} smoothness={3} position={[0, ry, 0.008]}>
+                <meshStandardMaterial
+                  color="#ffffff"
+                  map={assets.fabricMaps.map}
+                  bumpMap={assets.fabricMaps.bumpMap}
+                  bumpScale={0.005}
+                  roughnessMap={assets.fabricMaps.roughnessMap}
+                  roughness={0.88}
+                  metalness={0.12}
+                />
+              </RoundedBox>
             ))}
 
             {/* Subtle Cyan Spine Trim & Contoured Headrest */}
@@ -569,10 +858,16 @@ export function BedroomProps() {
                 toneMapped={false}
               />
             </mesh>
-            <mesh position={[0, 0.32, 0.042]}>
-              <boxGeometry args={[0.25, 0.115, 0.052]} />
-              <meshStandardMaterial color="#293247" roughness={0.82} metalness={0.1} />
-            </mesh>
+            <RoundedBox args={[0.25, 0.115, 0.054]} radius={0.024} smoothness={4} position={[0, 0.32, 0.042]}>
+              <meshStandardMaterial
+                color="#313b52"
+                bumpMap={assets.fabricMaps.bumpMap}
+                bumpScale={0.005}
+                roughnessMap={assets.fabricMaps.roughnessMap}
+                roughness={0.88}
+                metalness={0.1}
+              />
+            </RoundedBox>
           </group>
         </group>
       </group>
