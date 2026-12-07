@@ -8,6 +8,7 @@ import {
   ExternalLink,
   GitBranch,
   Layers,
+  Monitor,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -27,6 +28,9 @@ import { scrollStore } from "@/lib/scrollState";
 interface HudOverlayProps {
   activeStationId: StationId;
   showScrollPrompt: boolean;
+  isInteractingWithPc: boolean;
+  onTogglePcMode: () => void;
+  onExitPcMode: () => void;
   activeSkillCategory: SkillCategory;
   onSelectSkillCategory: (cat: SkillCategory) => void;
   selectedProject: ProjectItem;
@@ -39,6 +43,9 @@ interface HudOverlayProps {
 export function HudOverlay({
   activeStationId,
   showScrollPrompt,
+  isInteractingWithPc,
+  onTogglePcMode,
+  onExitPcMode,
   activeSkillCategory,
   onSelectSkillCategory,
   selectedProject,
@@ -73,6 +80,7 @@ export function HudOverlay({
 
   const handleJumpStation = (progress: number) => {
     setInspectedProject(null);
+    if (isInteractingWithPc) onExitPcMode();
     roomAudio.playWhoosh();
     scrollStore.scrollToProgress(progress);
   };
@@ -104,7 +112,7 @@ export function HudOverlay({
             </span>
             <span className="hidden text-xs text-[#64748b] sm:inline">/</span>
             <span className="hidden text-xs font-medium text-[#9ca3b2] sm:inline">
-              {activeStation.title}
+              {isInteractingWithPc ? "Windows 11 OS" : activeStation.title}
             </span>
           </button>
 
@@ -167,7 +175,6 @@ export function HudOverlay({
           </div>
         </div>
 
-        {/* Mobile Station Bar */}
         <nav
           aria-label="Mobile station jump"
           className="pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-full border border-white/12 bg-[#0c0f18]/75 p-1 backdrop-blur-md md:hidden"
@@ -212,36 +219,53 @@ export function HudOverlay({
           </button>
         </div>
 
-        {/* Station 1: Intro Action Dock (Ultrawide Monitor displays the Hero directly) */}
+        {/* Station 1: Intro Action Dock + Interact with PC / Exit PC Toggle */}
         <div
           aria-hidden={activeStationId !== "intro"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-full -translate-x-1/2 items-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/80 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-500 ${
+          className={`absolute bottom-4 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-500 ${
             activeStationId === "intro"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
           }`}
         >
-          <span className="hidden pl-2 text-xs text-[#9ca3b2] sm:inline">
-            Main Workstation
-          </span>
           <button
             type="button"
-            onClick={() => handleJumpStation(0.45)}
-            className="inline-flex items-center gap-1 rounded-full bg-[#22d3ee] px-3.5 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-[#67e8f9]"
+            onClick={() => {
+              roomAudio.playTick();
+              onTogglePcMode();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isInteractingWithPc
+                ? "border border-[#f87171]/45 bg-[#ef4444]/20 text-[#fecaca] hover:bg-[#ef4444]/30"
+                : "bg-[#22d3ee] text-[#050507] hover:bg-[#67e8f9]"
+            }`}
           >
-            <span>Inspect PC rig</span>
-            <ChevronRight className="h-3.5 w-3.5" />
+            <Monitor className="h-3.5 w-3.5" />
+            <span>{isInteractingWithPc ? "Exit PC (Esc)" : "Interact with PC"}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => handleJumpStation(0.66)}
-            className="rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-white/10"
-          >
-            View projects
-          </button>
+
+          {!isInteractingWithPc && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleJumpStation(0.45)}
+                className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-white/10"
+              >
+                <span>Inspect PC rig</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleJumpStation(0.66)}
+                className="hidden rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-white/10 sm:inline-flex"
+              >
+                Projects
+              </button>
+            </>
+          )}
         </div>
 
-        {/* Station 2: Skills Category Dock (PC Tower LCD updates live on tab click) */}
+        {/* Station 2: Skills Category Dock */}
         <div
           aria-hidden={activeStationId !== "skills"}
           className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/82 p-2 shadow-xl backdrop-blur-md transition-all duration-500 sm:rounded-full ${
@@ -280,7 +304,7 @@ export function HudOverlay({
           </button>
         </div>
 
-        {/* Station 3: Projects Switcher Dock (Open Laptop displays Selected Project in 3D) */}
+        {/* Station 3: Projects Switcher Dock */}
         <div
           aria-hidden={activeStationId !== "projects"}
           className={`absolute bottom-5 left-1/2 flex w-full max-w-2xl -translate-x-1/2 flex-col gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/82 p-2.5 shadow-xl backdrop-blur-md transition-all duration-500 ${
@@ -363,7 +387,7 @@ export function HudOverlay({
           </div>
         </div>
 
-        {/* Station 4: Experience Bar (4 Backlit Wall Plaques show Milestones in 3D) */}
+        {/* Station 4: Experience Bar */}
         <div
           aria-hidden={activeStationId !== "experience"}
           className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border border-white/12 bg-[#0c0f18]/82 px-4 py-2 shadow-xl backdrop-blur-md transition-all duration-500 ${
@@ -385,7 +409,7 @@ export function HudOverlay({
           </button>
         </div>
 
-        {/* Station 5: Contact Compact Bar (Wide Room Shot & Desk Terminal above) */}
+        {/* Station 5: Contact Compact Bar */}
         <section
           aria-hidden={activeStationId !== "contact"}
           data-lenis-prevent

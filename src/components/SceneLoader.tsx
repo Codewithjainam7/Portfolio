@@ -31,6 +31,8 @@ export function SceneLoader() {
 
   const [activeStationId, setActiveStationId] = useState<StationId>("door");
   const [showScrollPrompt, setShowScrollPrompt] = useState(true);
+  const [isInteractingWithPc, setIsInteractingWithPc] = useState(false);
+
   const [activeSkillCategory, setActiveSkillCategory] = useState<SkillCategory>(
     PORTFOLIO_DATA.skills[0]
   );
@@ -55,7 +57,44 @@ export function SceneLoader() {
     setSoundEnabled(next);
   }, [soundEnabled]);
 
+  const handleEnterPcMode = useCallback(() => {
+    scrollStore.pcModeLocked = true;
+    scrollStore.lenis?.stop();
+    setIsInteractingWithPc(true);
+    setActiveStationId("intro");
+    lastStationRef.current = "intro";
+    scrollStore.scrollToProgress(0.25, true);
+  }, []);
+
+  const handleExitPcMode = useCallback(() => {
+    scrollStore.pcModeLocked = false;
+    scrollStore.lenis?.start();
+    setIsInteractingWithPc(false);
+  }, []);
+
+  const handleTogglePcMode = useCallback(() => {
+    if (isInteractingWithPc) {
+      handleExitPcMode();
+    } else {
+      handleEnterPcMode();
+    }
+  }, [isInteractingWithPc, handleEnterPcMode, handleExitPcMode]);
+
+  // Escape key cleanly exits PC lock-in mode
+  useEffect(() => {
+    if (!isInteractingWithPc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        roomAudio.playTick();
+        handleExitPcMode();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isInteractingWithPc, handleExitPcMode]);
+
   const handleEnableLiteMode = useCallback(() => {
+    setIsInteractingWithPc(false);
     setIsLiteMode(true);
     setPreloaderDone(false);
     setShadersCompiled(false);
@@ -69,6 +108,7 @@ export function SceneLoader() {
     scrollStore.reset();
     lastStationRef.current = "door";
     lastPromptRef.current = true;
+    setIsInteractingWithPc(false);
     setActiveStationId("door");
     setShowScrollPrompt(true);
     setShadersCompiled(false);
@@ -111,8 +151,10 @@ export function SceneLoader() {
       progress: number;
       velocity: number;
     }) => {
-      scrollStore.targetProgress = progress;
-      scrollStore.velocity = velocity;
+      if (!scrollStore.pcModeLocked) {
+        scrollStore.targetProgress = progress;
+        scrollStore.velocity = velocity;
+      }
       ScrollTrigger.update();
     };
 
@@ -168,6 +210,8 @@ export function SceneLoader() {
       <Experience
         activeSkillCategory={activeSkillCategory}
         selectedProject={selectedProject}
+        isInteractingWithPc={isInteractingWithPc}
+        onEnterPcMode={handleEnterPcMode}
         onShadersCompiled={handleShadersCompiled}
       />
 
@@ -181,6 +225,9 @@ export function SceneLoader() {
       <HudOverlay
         activeStationId={activeStationId}
         showScrollPrompt={showScrollPrompt}
+        isInteractingWithPc={isInteractingWithPc}
+        onTogglePcMode={handleTogglePcMode}
+        onExitPcMode={handleExitPcMode}
         activeSkillCategory={activeSkillCategory}
         onSelectSkillCategory={setActiveSkillCategory}
         selectedProject={selectedProject}

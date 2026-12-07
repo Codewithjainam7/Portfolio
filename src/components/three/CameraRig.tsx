@@ -17,12 +17,12 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   { progress: 0.08, position: [0.0, 1.5, 4.35], lookAt: [0.0, 1.46, 2.1] },
   // Entering doorway threshold
   { progress: 0.16, position: [0.0, 1.46, 2.48], lookAt: [0.0, 1.36, -1.6] },
-  // Station 1: Main Ultrawide Monitor (Center Desk — Hero / Intro)
-  { progress: 0.25, position: [0.0, 1.33, -0.78], lookAt: [0.0, 1.3, -2.38] },
+  // Station 1: Main Ultrawide Monitor (Center Desk — Windows 11 OS)
+  { progress: 0.25, position: [0.0, 1.33, -0.78], lookAt: [0.0, 1.31, -2.38] },
   // Sweep smoothly toward Right PC Tower
   { progress: 0.36, position: [0.34, 1.28, -1.04], lookAt: [0.76, 1.22, -2.18] },
-  // Station 2: Tempered-Glass PC Tower on Right (Zoom into internal Skills LCD)
-  { progress: 0.45, position: [0.56, 1.18, -1.48], lookAt: [1.32, 1.14, -1.98] },
+  // Station 2: Tempered-Glass PC Tower on Right (Zoom into GPU/AIO/Skills LCD)
+  { progress: 0.45, position: [0.48, 1.15, -1.38], lookAt: [1.34, 1.09, -1.96] },
   // Glide cleanly across desk toward Left Open Laptop
   { progress: 0.56, position: [-0.22, 1.26, -0.95], lookAt: [-0.62, 1.1, -2.08] },
   // Station 3: Sleek Open Laptop on Left (Zoom into Projects Display)
@@ -31,11 +31,11 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   { progress: 0.76, position: [0.42, 1.56, -0.88], lookAt: [2.25, 1.76, -1.65] },
   // Station 4: Backlit Trophy Shelf & Experience Plaques (Right Wall)
   { progress: 0.84, position: [1.38, 1.92, -1.35], lookAt: [3.9, 1.96, -1.35] },
-  // Pull back into cinematic wide room framing
-  { progress: 0.91, position: [0.85, 1.82, 0.65], lookAt: [1.1, 1.48, -1.75] },
-  // Station 5: Wide Room Shot & Desk Contact Terminal
-  { progress: 0.97, position: [0.14, 1.84, 2.15], lookAt: [0.0, 1.22, -2.02] },
-  { progress: 1.0, position: [0.12, 1.85, 2.22], lookAt: [0.0, 1.22, -2.04] },
+  // Pull back into cinematic wide room framing (bed, chair, desk, PC)
+  { progress: 0.91, position: [2.15, 2.02, 0.65], lookAt: [0.85, 1.44, -1.45] },
+  // Station 5: Wide Bedroom Studio Reveal & Desk Terminal
+  { progress: 0.97, position: [2.55, 2.12, 2.42], lookAt: [-0.82, 1.12, -1.35] },
+  { progress: 1.0, position: [2.58, 2.14, 2.46], lookAt: [-0.84, 1.12, -1.35] },
 ];
 
 function mapProgressToCurveU(progress: number): number {
@@ -67,10 +67,13 @@ export function CameraRig() {
   const dampedVelRef = useRef(0);
   const swayXRef = useRef(0);
   const swayYRef = useRef(0);
+  const pcBlendRef = useRef(0);
 
   const scratchRef = useRef({
     pos: new THREE.Vector3(),
     look: new THREE.Vector3(),
+    pcPos: new THREE.Vector3(0, 1.31, -1.16),
+    pcLook: new THREE.Vector3(0, 1.31, -2.38),
     forward: new THREE.Vector3(),
     right: new THREE.Vector3(),
     up: new THREE.Vector3(0, 1, 0),
@@ -92,14 +95,26 @@ export function CameraRig() {
     const { camera, size } = state;
     const scratch = scratchRef.current;
 
-    smoothProgressRef.current = THREE.MathUtils.damp(
-      smoothProgressRef.current,
-      scrollStore.targetProgress,
-      5.2,
+    // Smoothly blend into/out of PC Interaction lock at Station 1
+    pcBlendRef.current = THREE.MathUtils.damp(
+      pcBlendRef.current,
+      scrollStore.pcModeLocked ? 1 : 0,
+      7.5,
       delta
     );
 
-    const velMag = Math.min(Math.abs(scrollStore.velocity), 3.0);
+    if (!scrollStore.pcModeLocked) {
+      smoothProgressRef.current = THREE.MathUtils.damp(
+        smoothProgressRef.current,
+        scrollStore.targetProgress,
+        5.2,
+        delta
+      );
+    }
+
+    const velMag = scrollStore.pcModeLocked
+      ? 0
+      : Math.min(Math.abs(scrollStore.velocity), 3.0);
     dampedVelRef.current = THREE.MathUtils.damp(
       dampedVelRef.current,
       velMag,
@@ -119,7 +134,7 @@ export function CameraRig() {
     const aspect = size.width / Math.max(size.height, 1);
     const isPortrait = aspect < 1;
 
-    if (isPortrait) {
+    if (isPortrait && pcBlendRef.current < 0.5) {
       const insideRoom = THREE.MathUtils.smoothstep(
         smoothProgressRef.current,
         0.16,
@@ -129,8 +144,9 @@ export function CameraRig() {
       scratch.pos.addScaledVector(scratch.forward, -backoff);
     }
 
-    // Gentle idle head sway
-    const idleFactor = 1 - Math.min(dampedVelRef.current / 2.4, 0.65);
+    // Gentle idle head sway (disabled cleanly when interacting with PC OS)
+    const idleFactor =
+      (1 - pcBlendRef.current) * (1 - Math.min(dampedVelRef.current / 2.4, 0.65));
     swayXRef.current = THREE.MathUtils.damp(
       swayXRef.current,
       scrollStore.pointerX * 0.05 * idleFactor,
@@ -149,16 +165,35 @@ export function CameraRig() {
     scratch.look.addScaledVector(scratch.right, swayXRef.current);
     scratch.look.y += swayYRef.current * 0.75;
 
+    // Interpolate toward steady front-on monitor lock when PC interaction is active
+    if (pcBlendRef.current > 0.001) {
+      const pcZ = isPortrait ? -0.46 : -0.82;
+      scratch.pcPos.set(0, 1.31, pcZ);
+      scratch.pos.lerp(scratch.pcPos, pcBlendRef.current);
+      scratch.look.lerp(scratch.pcLook, pcBlendRef.current);
+    }
+
     camera.position.copy(scratch.pos);
     camera.lookAt(scratch.look);
 
     if (camera instanceof THREE.PerspectiveCamera) {
+      const wideShotWeight = THREE.MathUtils.smoothstep(
+        smoothProgressRef.current,
+        0.88,
+        0.97
+      );
       const baseFov =
-        aspect < 1.38
+        (aspect < 1.38
           ? THREE.MathUtils.clamp(45 + (1.38 - aspect) * 20, 45, 64)
-          : 45;
+          : 45) +
+        wideShotWeight * 10;
+      const targetBase = THREE.MathUtils.lerp(
+        baseFov,
+        isPortrait ? 58 : 46,
+        pcBlendRef.current
+      );
       const velocityBoost = Math.min(dampedVelRef.current * 1.4, 4.0);
-      const targetFov = baseFov + velocityBoost;
+      const targetFov = targetBase + velocityBoost;
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 7, delta);
         camera.updateProjectionMatrix();

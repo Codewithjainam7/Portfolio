@@ -8,6 +8,7 @@ class ScrollControllerStore {
   public velocity = 0;
   public pointerX = 0;
   public pointerY = 0;
+  public pcModeLocked = false;
   public lenis: Lenis | null = null;
 
   private listeners = new Set<ProgressListener>();
@@ -45,6 +46,7 @@ class ScrollControllerStore {
     this.targetProgress = 0;
     this.smoothProgress = 0;
     this.velocity = 0;
+    this.pcModeLocked = false;
     this.emit(0, 0);
   }
 }
