@@ -4,48 +4,57 @@ import { useFrame } from "@react-three/fiber";
 import React, { useRef } from "react";
 import * as THREE from "three";
 
-interface MonitorSyncBridge {
+export type ScreenOverlayId = "monitor" | "laptop";
+
+interface ScreenDomNodes {
   host: HTMLDivElement | null;
   outer: HTMLDivElement | null;
   inner: HTMLDivElement | null;
-  attach: (
+}
+
+class ScreenSyncRegistry {
+  private targets: Record<ScreenOverlayId, ScreenDomNodes> = {
+    monitor: { host: null, outer: null, inner: null },
+    laptop: { host: null, outer: null, inner: null },
+  };
+
+  public attach(
+    id: ScreenOverlayId,
     host: HTMLDivElement | null,
     outer: HTMLDivElement | null,
     inner: HTMLDivElement | null
-  ) => void;
-  update: (
+  ): void {
+    this.targets[id] = { host, outer, inner };
+  }
+
+  public update(
+    id: ScreenOverlayId,
     visible: boolean,
     perspectivePx: number,
     width: number,
     height: number,
     outerTransform: string,
     innerTransform: string
-  ) => void;
-}
+  ): void {
+    const node = this.targets[id];
+    if (!node.host || !node.outer || !node.inner) return;
 
-export const monitorSync: MonitorSyncBridge = {
-  host: null,
-  outer: null,
-  inner: null,
-  attach(host, outer, inner) {
-    this.host = host;
-    this.outer = outer;
-    this.inner = inner;
-  },
-  update(visible, perspectivePx, width, height, outerTransform, innerTransform) {
-    if (!this.host || !this.outer || !this.inner) return;
-    this.host.style.opacity = visible ? "1" : "0";
+    node.host.style.opacity = visible ? "1" : "0";
     if (!visible) return;
 
-    this.host.style.perspective = `${perspectivePx}px`;
-    this.outer.style.width = `${width}px`;
-    this.outer.style.height = `${height}px`;
-    this.outer.style.transform = outerTransform;
-    this.inner.style.transform = innerTransform;
-  },
-};
+    node.host.style.perspective = `${perspectivePx}px`;
+    node.outer.style.width = `${width}px`;
+    node.outer.style.height = `${height}px`;
+    node.outer.style.transform = outerTransform;
+    node.inner.style.transform = innerTransform;
+  }
+}
 
-interface MonitorOsSyncProps {
+export const screenSync = new ScreenSyncRegistry();
+
+interface ScreenOsSyncProps {
+  id: ScreenOverlayId;
+  active: boolean;
   position?: [number, number, number];
   distanceFactor?: number;
   doorMeshRef?: React.RefObject<THREE.Mesh | null>;
@@ -94,26 +103,34 @@ function getObjectCSSMatrix(matrix: THREE.Matrix4, scaleFactor: number): string 
 }
 
 /**
- * Pure R3F transform sync (zero DOM nodes inside Three.js reconciler).
+ * Lightweight CSS3D transform projector synced in useFrame.
+ * Only projects when the camera is near the target station (no occlude="blending" crash).
  */
-export function MonitorOsSync({
+export function ScreenOsSync({
+  id,
+  active,
   position = [0, 0, 0],
   distanceFactor = 0.5,
   doorMeshRef,
-}: MonitorOsSyncProps) {
+}: ScreenOsSyncProps) {
   const groupRef = useRef<THREE.Group>(null);
 
   const scratchRef = useRef({
     worldPos: new THREE.Vector3(),
     camPos: new THREE.Vector3(),
     camDir: new THREE.Vector3(),
-    toMon: new THREE.Vector3(),
+    toScreen: new THREE.Vector3(),
     projected: new THREE.Vector3(),
     ndc: new THREE.Vector2(),
     raycaster: new THREE.Raycaster(),
   });
 
   useFrame(({ camera, size }) => {
+    if (!active) {
+      screenSync.update(id, false, 0, 0, 0, "", "");
+      return;
+    }
+
     const group = groupRef.current;
     const scratch = scratchRef.current;
     if (!group) return;
@@ -123,28 +140,26 @@ export function MonitorOsSync({
 
     scratch.worldPos.setFromMatrixPosition(group.matrixWorld);
     scratch.camPos.setFromMatrixPosition(camera.matrixWorld);
-    scratch.toMon.subVectors(scratch.worldPos, scratch.camPos);
-    const distToMonitor = scratch.toMon.length();
-    scratch.toMon.normalize();
+    scratch.toScreen.subVectors(scratch.worldPos, scratch.camPos);
+    const dist = scratch.toScreen.length();
+    scratch.toScreen.normalize();
     camera.getWorldDirection(scratch.camDir);
 
-    const isFacingMonitor = scratch.toMon.dot(scratch.camDir) > 0.55;
-    const cameraInFrontOfScreen = scratch.camPos.z > scratch.worldPos.z + 0.15;
+    const isFacing = scratch.toScreen.dot(scratch.camDir) > 0.5;
+    let occluded = false;
 
-    let occludedByDoor = false;
-    if (isFacingMonitor && cameraInFrontOfScreen && doorMeshRef?.current) {
+    if (isFacing && doorMeshRef?.current) {
       scratch.projected.copy(scratch.worldPos).project(camera);
       scratch.ndc.set(scratch.projected.x, scratch.projected.y);
       scratch.raycaster.setFromCamera(scratch.ndc, camera);
       const hits = scratch.raycaster.intersectObject(doorMeshRef.current, false);
-      if (hits.length > 0 && hits[0].distance < distToMonitor) {
-        occludedByDoor = true;
+      if (hits.length > 0 && hits[0].distance < dist) {
+        occluded = true;
       }
     }
 
-    const visible = isFacingMonitor && cameraInFrontOfScreen && !occludedByDoor;
-    if (!visible) {
-      monitorSync.update(false, 0, 0, 0, "", "");
+    if (!isFacing || occluded) {
+      screenSync.update(id, false, 0, 0, 0, "", "");
       return;
     }
 
@@ -157,7 +172,8 @@ export function MonitorOsSync({
     const scaleFactor = 1 / (distanceFactor / 400);
     const innerTransform = getObjectCSSMatrix(group.matrixWorld, scaleFactor);
 
-    monitorSync.update(
+    screenSync.update(
+      id,
       true,
       fov,
       size.width,

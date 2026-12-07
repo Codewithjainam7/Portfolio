@@ -32,12 +32,16 @@ export function SceneLoader() {
   const [activeStationId, setActiveStationId] = useState<StationId>("door");
   const [showScrollPrompt, setShowScrollPrompt] = useState(true);
   const [isInteractingWithPc, setIsInteractingWithPc] = useState(false);
+  const [isInteractingWithLaptop, setIsInteractingWithLaptop] = useState(false);
 
   const [activeSkillCategory, setActiveSkillCategory] = useState<SkillCategory>(
     PORTFOLIO_DATA.skills[0]
   );
   const [selectedProject, setSelectedProject] = useState<ProjectItem>(
     PORTFOLIO_DATA.projects[0]
+  );
+  const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(
+    null
   );
   const [soundEnabled, setSoundEnabled] = useState(false);
 
@@ -57,44 +61,69 @@ export function SceneLoader() {
     setSoundEnabled(next);
   }, [soundEnabled]);
 
+  const handleExitLocks = useCallback(() => {
+    scrollStore.pcModeLocked = false;
+    scrollStore.laptopModeLocked = false;
+    scrollStore.lenis?.start();
+    setIsInteractingWithPc(false);
+    setIsInteractingWithLaptop(false);
+  }, []);
+
   const handleEnterPcMode = useCallback(() => {
+    scrollStore.laptopModeLocked = false;
     scrollStore.pcModeLocked = true;
     scrollStore.lenis?.stop();
+    setIsInteractingWithLaptop(false);
     setIsInteractingWithPc(true);
     setActiveStationId("intro");
     lastStationRef.current = "intro";
     scrollStore.scrollToProgress(0.25, true);
   }, []);
 
-  const handleExitPcMode = useCallback(() => {
+  const handleEnterLaptopMode = useCallback(() => {
     scrollStore.pcModeLocked = false;
-    scrollStore.lenis?.start();
+    scrollStore.laptopModeLocked = true;
+    scrollStore.lenis?.stop();
     setIsInteractingWithPc(false);
+    setIsInteractingWithLaptop(true);
+    setActiveStationId("projects");
+    lastStationRef.current = "projects";
+    scrollStore.scrollToProgress(0.66, true);
   }, []);
 
   const handleTogglePcMode = useCallback(() => {
     if (isInteractingWithPc) {
-      handleExitPcMode();
+      handleExitLocks();
     } else {
       handleEnterPcMode();
     }
-  }, [isInteractingWithPc, handleEnterPcMode, handleExitPcMode]);
+  }, [isInteractingWithPc, handleExitLocks, handleEnterPcMode]);
 
-  // Escape key cleanly exits PC lock-in mode
+  const handleToggleLaptopMode = useCallback(() => {
+    if (isInteractingWithLaptop) {
+      handleExitLocks();
+    } else {
+      handleEnterLaptopMode();
+    }
+  }, [isInteractingWithLaptop, handleExitLocks, handleEnterLaptopMode]);
+
+  // Escape key cleanly exits PC / Laptop lock mode
   useEffect(() => {
-    if (!isInteractingWithPc) return;
+    if (!isInteractingWithPc && !isInteractingWithLaptop) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         roomAudio.playTick();
-        handleExitPcMode();
+        handleExitLocks();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isInteractingWithPc, handleExitPcMode]);
+  }, [isInteractingWithPc, isInteractingWithLaptop, handleExitLocks]);
 
   const handleEnableLiteMode = useCallback(() => {
     setIsInteractingWithPc(false);
+    setIsInteractingWithLaptop(false);
+    setInspectedProject(null);
     setIsLiteMode(true);
     setPreloaderDone(false);
     setShadersCompiled(false);
@@ -109,6 +138,8 @@ export function SceneLoader() {
     lastStationRef.current = "door";
     lastPromptRef.current = true;
     setIsInteractingWithPc(false);
+    setIsInteractingWithLaptop(false);
+    setInspectedProject(null);
     setActiveStationId("door");
     setShowScrollPrompt(true);
     setShadersCompiled(false);
@@ -121,25 +152,27 @@ export function SceneLoader() {
 
   useEffect(() => {
     if (isLiteMode || preloaderDone) {
-      document.body.style.overflow = "";
+      document.body.style.overflow =
+        isInteractingWithPc || isInteractingWithLaptop ? "hidden" : "";
     } else {
       document.body.style.overflow = "hidden";
     }
     return () => {
       document.body.style.overflow = "";
     };
-  }, [isLiteMode, preloaderDone]);
+  }, [isLiteMode, preloaderDone, isInteractingWithPc, isInteractingWithLaptop]);
 
   useEffect(() => {
     if (isLiteMode || !preloaderDone) return;
 
     window.scrollTo(0, 0);
 
+    // Slower, heavy, Lusion-like cinematic scroll glide across 1000vh
     const lenis = new Lenis({
-      lerp: 0.08,
+      lerp: 0.06,
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.35,
+      wheelMultiplier: 0.55,
+      touchMultiplier: 1.0,
     });
 
     scrollStore.lenis = lenis;
@@ -151,7 +184,7 @@ export function SceneLoader() {
       progress: number;
       velocity: number;
     }) => {
-      if (!scrollStore.pcModeLocked) {
+      if (!scrollStore.pcModeLocked && !scrollStore.laptopModeLocked) {
         scrollStore.targetProgress = progress;
         scrollStore.velocity = velocity;
       }
@@ -205,13 +238,23 @@ export function SceneLoader() {
     );
   }
 
+  // Only mount interactive DOM screens when camera is near their station
+  const isNearMonitor = activeStationId === "intro" || isInteractingWithPc;
+  const isNearLaptop = activeStationId === "projects" || isInteractingWithLaptop;
+
   return (
     <main className="relative min-h-screen bg-[#0b0d14] text-[#f5f7fa]">
       <Experience
         activeSkillCategory={activeSkillCategory}
         selectedProject={selectedProject}
+        onSelectProject={setSelectedProject}
+        onOpenBreakdown={setInspectedProject}
+        isNearMonitor={isNearMonitor}
+        isNearLaptop={isNearLaptop}
         isInteractingWithPc={isInteractingWithPc}
+        isInteractingWithLaptop={isInteractingWithLaptop}
         onEnterPcMode={handleEnterPcMode}
+        onEnterLaptopMode={handleEnterLaptopMode}
         onShadersCompiled={handleShadersCompiled}
       />
 
@@ -226,19 +269,24 @@ export function SceneLoader() {
         activeStationId={activeStationId}
         showScrollPrompt={showScrollPrompt}
         isInteractingWithPc={isInteractingWithPc}
+        isInteractingWithLaptop={isInteractingWithLaptop}
         onTogglePcMode={handleTogglePcMode}
-        onExitPcMode={handleExitPcMode}
+        onToggleLaptopMode={handleToggleLaptopMode}
+        onExitLocks={handleExitLocks}
         activeSkillCategory={activeSkillCategory}
         onSelectSkillCategory={setActiveSkillCategory}
         selectedProject={selectedProject}
         onSelectProject={setSelectedProject}
+        inspectedProject={inspectedProject}
+        onInspectProject={setInspectedProject}
         onEnableLiteMode={handleEnableLiteMode}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
       />
 
+      {/* 1000vh scroll spacer for slow, smooth Lusion-style glide */}
       <div
-        className="pointer-events-none relative h-[600vh]"
+        className="pointer-events-none relative h-[1000vh]"
         aria-hidden="true"
       />
     </main>

@@ -6,41 +6,66 @@ import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ProjectItem, SkillCategory } from "@/data/portfolio";
+import { LaptopProjectsOs } from "../os/LaptopProjectsOs";
 import { WindowsDesktop } from "../os/WindowsDesktop";
 import { CameraRig } from "./CameraRig";
-import { monitorSync } from "./MonitorOsPortal";
+import { screenSync } from "./MonitorOsPortal";
 import { RoomScene } from "./RoomScene";
 
 interface ExperienceProps {
   activeSkillCategory: SkillCategory;
   selectedProject: ProjectItem;
+  onSelectProject: (project: ProjectItem) => void;
+  onOpenBreakdown: (project: ProjectItem) => void;
+  isNearMonitor: boolean;
+  isNearLaptop: boolean;
   isInteractingWithPc: boolean;
+  isInteractingWithLaptop: boolean;
   onEnterPcMode: () => void;
+  onEnterLaptopMode: () => void;
   onShadersCompiled: () => void;
 }
 
 export default function Experience({
   activeSkillCategory,
   selectedProject,
+  onSelectProject,
+  onOpenBreakdown,
+  isNearMonitor,
+  isNearLaptop,
   isInteractingWithPc,
+  isInteractingWithLaptop,
   onEnterPcMode,
+  onEnterLaptopMode,
   onShadersCompiled,
 }: ExperienceProps) {
   const [dpr, setDpr] = useState<number>(1.5);
   const [bloomEnabled, setBloomEnabled] = useState<boolean>(true);
 
-  const osHostRef = useRef<HTMLDivElement>(null);
-  const osOuterRef = useRef<HTMLDivElement>(null);
-  const osInnerRef = useRef<HTMLDivElement>(null);
+  const monitorHostRef = useRef<HTMLDivElement>(null);
+  const monitorOuterRef = useRef<HTMLDivElement>(null);
+  const monitorInnerRef = useRef<HTMLDivElement>(null);
+
+  const laptopHostRef = useRef<HTMLDivElement>(null);
+  const laptopOuterRef = useRef<HTMLDivElement>(null);
+  const laptopInnerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    monitorSync.attach(
-      osHostRef.current,
-      osOuterRef.current,
-      osInnerRef.current
+    screenSync.attach(
+      "monitor",
+      monitorHostRef.current,
+      monitorOuterRef.current,
+      monitorInnerRef.current
+    );
+    screenSync.attach(
+      "laptop",
+      laptopHostRef.current,
+      laptopOuterRef.current,
+      laptopInnerRef.current
     );
     return () => {
-      monitorSync.attach(null, null, null);
+      screenSync.attach("monitor", null, null, null);
+      screenSync.attach("laptop", null, null, null);
     };
   }, []);
 
@@ -51,14 +76,17 @@ export default function Experience({
         shadows={false}
         camera={{ fov: 45, near: 0.1, far: 45, position: [0, 1.52, 5.75] }}
         gl={{
-          alpha: true,
           antialias: true,
           powerPreference: "high-performance",
+          failIfMajorPerformanceCaveat: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 1.35,
         }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+          });
         }}
       >
         <PerformanceMonitor
@@ -82,15 +110,19 @@ export default function Experience({
           <RoomScene
             activeSkillCategory={activeSkillCategory}
             selectedProject={selectedProject}
+            isNearMonitor={isNearMonitor}
+            isNearLaptop={isNearLaptop}
             isInteractingWithPc={isInteractingWithPc}
+            isInteractingWithLaptop={isInteractingWithLaptop}
             onEnterPcMode={onEnterPcMode}
+            onEnterLaptopMode={onEnterLaptopMode}
             onShadersCompiled={onShadersCompiled}
           />
           {bloomEnabled && (
             <EffectComposer multisampling={0}>
               <Bloom
-                intensity={0.4}
-                luminanceThreshold={1.08}
+                intensity={0.38}
+                luminanceThreshold={1.12}
                 luminanceSmoothing={0.38}
                 mipmapBlur
               />
@@ -99,14 +131,14 @@ export default function Experience({
         </Suspense>
       </Canvas>
 
-      {/* Pure React 19 DOM sibling layer synced to the 3D monitor plane */}
+      {/* Station 1 Windows 11 OS DOM Layer — Mounted ONLY when near Station 1 */}
       <div
-        ref={osHostRef}
-        style={{ opacity: 0, transition: "opacity 180ms ease" }}
+        ref={monitorHostRef}
+        style={{ opacity: 0, transition: "opacity 160ms ease" }}
         className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
       >
         <div
-          ref={osOuterRef}
+          ref={monitorOuterRef}
           style={{
             position: "absolute",
             top: 0,
@@ -116,16 +148,54 @@ export default function Experience({
           }}
         >
           <div
-            ref={osInnerRef}
+            ref={monitorInnerRef}
             style={{
               position: "absolute",
               pointerEvents: isInteractingWithPc ? "auto" : "none",
             }}
           >
-            <WindowsDesktop
-              isInteracting={isInteractingWithPc}
-              onRequestInteract={onEnterPcMode}
-            />
+            {isNearMonitor && (
+              <WindowsDesktop
+                isInteracting={isInteractingWithPc}
+                onRequestInteract={onEnterPcMode}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Station 3 Laptop Windows 11 Projects OS DOM Layer — Mounted ONLY when near Station 3 */}
+      <div
+        ref={laptopHostRef}
+        style={{ opacity: 0, transition: "opacity 160ms ease" }}
+        className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+      >
+        <div
+          ref={laptopOuterRef}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            transformStyle: "preserve-3d",
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            ref={laptopInnerRef}
+            style={{
+              position: "absolute",
+              pointerEvents: isInteractingWithLaptop ? "auto" : "none",
+            }}
+          >
+            {isNearLaptop && (
+              <LaptopProjectsOs
+                selectedProject={selectedProject}
+                onSelectProject={onSelectProject}
+                onOpenBreakdown={onOpenBreakdown}
+                isInteracting={isInteractingWithLaptop}
+                onRequestInteract={onEnterLaptopMode}
+              />
+            )}
           </div>
         </div>
       </div>

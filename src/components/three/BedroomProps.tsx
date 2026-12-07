@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { scrollStore } from "@/lib/scrollState";
 
 function createWovenRugTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -54,6 +56,8 @@ function createNightstandClockTexture(): THREE.CanvasTexture {
 }
 
 export function BedroomProps() {
+  const chairRef = useRef<THREE.Group>(null);
+
   const assets = useMemo(() => {
     const rugTex = createWovenRugTexture();
     const clockTex = createNightstandClockTexture();
@@ -66,6 +70,32 @@ export function BedroomProps() {
       assets.clockTex.dispose();
     };
   }, [assets]);
+
+  // Smoothly slide ergonomic chair aside during Station 1 / 2 closeups so nothing ever blocks desk/laptop
+  useFrame((_, rawDelta) => {
+    const chair = chairRef.current;
+    if (!chair) return;
+    const delta = Math.min(rawDelta, 0.05);
+    const p = scrollStore.smoothProgress;
+
+    let targetX = 0.38;
+    let targetZ = -1.04;
+    let targetRotY = -0.62;
+
+    if (scrollStore.pcModeLocked || (p >= 0.14 && p <= 0.36)) {
+      targetX = 0.72;
+      targetZ = -0.96;
+      targetRotY = -0.82;
+    } else if (p > 0.36 && p <= 0.56) {
+      targetX = -0.25;
+      targetZ = -1.16;
+      targetRotY = 0.45;
+    }
+
+    chair.position.x = THREE.MathUtils.damp(chair.position.x, targetX, 5.0, delta);
+    chair.position.z = THREE.MathUtils.damp(chair.position.z, targetZ, 5.0, delta);
+    chair.rotation.y = THREE.MathUtils.damp(chair.rotation.y, targetRotY, 5.0, delta);
+  });
 
   return (
     <group>
@@ -88,11 +118,11 @@ export function BedroomProps() {
       <group position={[-2.96, 0, 0.35]}>
         {/* Warm ambient fill over bed & nightstand */}
         <pointLight
-          position={[-0.3, 1.35, 0.45]}
-          intensity={3.6}
-          distance={4.8}
-          decay={2}
-          color="#fcd34d"
+          position={[0.1, 1.55, 0.45]}
+          intensity={5.4}
+          distance={5.8}
+          decay={1.8}
+          color="#fde68a"
         />
 
         {/* Low-profile Matte-Black / Dark-Wood Platform Frame */}
@@ -321,7 +351,7 @@ export function BedroomProps() {
       </group>
 
       {/* ==================== ERGONOMIC GAMING CHAIR ==================== */}
-      <group position={[-0.56, 0, -1.26]} rotation={[0, 0.68, 0]}>
+      <group ref={chairRef} position={[0.38, 0, -1.04]} rotation={[0, -0.62, 0]}>
         {/* 5-Star Caster Base */}
         <mesh position={[0, 0.06, 0]}>
           <cylinderGeometry args={[0.045, 0.05, 0.05, 14]} />

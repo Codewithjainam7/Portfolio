@@ -105,12 +105,30 @@ const INITIAL_WINDOWS: Record<AppId, WindowState> = {
   },
 };
 
+const ASCII_BANNER = [
+  " ____  _______     _____  _   _",
+  "|  _ \\| ____\\ \\   / / _ \\| \\ | |",
+  "| | | |  _|  \\ \\ / / | | |  \\| |",
+  "| |_| | |___  \\ V /| |_| | |\\  |",
+  "|____/|_____|  \\_/  \\___/|_| \\_|  STUDIO OS",
+];
+
+const SYSTEM_SPECS = [
+  "OS      : Windows 11 Dark Studio (Build 26100)",
+  "Stack   : Next.js 16 / React 19 / R3F v9 / Lenis",
+  "Uptime  : 60 FPS Adaptive WebGL",
+  `Shipped : ${PORTFOLIO_DATA.projects.length} Interactive Projects`,
+];
+
 /* ==================== BUILT-IN APP: TERMINAL ==================== */
 function TerminalApp() {
-  const [lines, setLines] = useState<string[]>([
-    "Microsoft Windows [Version 11.0.26100]",
-    "(c) Devon Kael Studio. Type 'help' for available commands.",
-    "",
+  const [lines, setLines] = useState<{ text: string; tone?: "cyan" | "violet" | "normal" }[]>([
+    ...ASCII_BANNER.map((text) => ({ text, tone: "cyan" as const })),
+    { text: "------------------------------------------------", tone: "violet" },
+    ...SYSTEM_SPECS.map((text) => ({ text, tone: "normal" as const })),
+    { text: "", tone: "normal" },
+    { text: "Type 'help' for commands (neofetch, about, skills, projects, clear).", tone: "normal" },
+    { text: "", tone: "normal" },
   ]);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -123,7 +141,9 @@ function TerminalApp() {
 
   const runCommand = (raw: string) => {
     const cmd = raw.trim().toLowerCase();
-    const nextLines: string[] = [`C:\\Users\\Devon> ${raw}`];
+    const nextLines: { text: string; tone?: "cyan" | "violet" | "normal" }[] = [
+      { text: `C:\\Users\\Devon> ${raw}`, tone: "cyan" },
+    ];
 
     if (cmd === "clear" || cmd === "cls") {
       setLines([]);
@@ -132,56 +152,75 @@ function TerminalApp() {
 
     if (cmd === "help") {
       nextLines.push(
-        "Available commands:",
-        "  about     - Display bio and studio role",
-        "  skills    - List technical categories & focus",
-        "  projects  - List shipped interactive works",
-        "  whoami    - Print current user & status",
-        "  clear     - Clear terminal output"
+        { text: "Available commands:" },
+        { text: "  neofetch  - Show ASCII banner and system specs" },
+        { text: "  about     - Show ASCII banner, bio, and studio role" },
+        { text: "  skills    - List technical stack categories" },
+        { text: "  projects  - List shipped interactive works" },
+        { text: "  whoami    - Print current user and status" },
+        { text: "  clear     - Clear terminal output" }
       );
+    } else if (cmd === "neofetch") {
+      ASCII_BANNER.forEach((text) => nextLines.push({ text, tone: "cyan" }));
+      nextLines.push({ text: "------------------------------------------------", tone: "violet" });
+      SYSTEM_SPECS.forEach((text) => nextLines.push({ text }));
     } else if (cmd === "whoami") {
       nextLines.push(
-        `${PORTFOLIO_DATA.profile.name} (${PORTFOLIO_DATA.profile.brand})`,
-        `Role: ${PORTFOLIO_DATA.profile.role}`,
-        `Location: ${PORTFOLIO_DATA.profile.location}`
+        { text: `${PORTFOLIO_DATA.profile.name} (${PORTFOLIO_DATA.profile.brand})`, tone: "violet" },
+        { text: `Role: ${PORTFOLIO_DATA.profile.role}` },
+        { text: `Location: ${PORTFOLIO_DATA.profile.location}` }
       );
     } else if (cmd === "about") {
-      nextLines.push(PORTFOLIO_DATA.profile.tagline, PORTFOLIO_DATA.profile.bio);
+      ASCII_BANNER.forEach((text) => nextLines.push({ text, tone: "cyan" }));
+      nextLines.push(
+        { text: "------------------------------------------------", tone: "violet" },
+        { text: PORTFOLIO_DATA.profile.tagline, tone: "violet" },
+        { text: PORTFOLIO_DATA.profile.bio }
+      );
     } else if (cmd === "skills") {
       PORTFOLIO_DATA.skills.forEach((cat) => {
-        nextLines.push(
-          `[${cat.label}] ${cat.items.map((i) => i.name).join(", ")}`
-        );
+        nextLines.push({
+          text: `[${cat.label}] ${cat.items.map((i) => i.name).join(", ")}`,
+        });
       });
     } else if (cmd === "projects") {
       PORTFOLIO_DATA.projects.forEach((p, idx) => {
-        nextLines.push(
-          ` ${idx + 1}. ${p.title} (${p.year}) — ${p.category}`
-        );
+        nextLines.push({
+          text: ` ${idx + 1}. ${p.title} (${p.year}) — ${p.category}`,
+        });
       });
     } else if (cmd !== "") {
-      nextLines.push(
-        `'${raw.trim()}' is not recognized. Type 'help' to see commands.`
-      );
+      nextLines.push({
+        text: `'${raw.trim()}' is not recognized. Type 'help' to see commands.`,
+      });
     }
 
-    nextLines.push("");
+    nextLines.push({ text: "" });
     setLines((prev) => [...prev, ...nextLines]);
   };
 
   return (
     <div
       data-lenis-prevent
-      className="flex h-full flex-col bg-[#080b12] p-3 font-mono text-xs text-[#e2e8f0]"
+      className="flex h-full flex-col bg-[#080b12] p-3 font-mono text-[11px] text-[#e2e8f0]"
     >
       <div
         ref={scrollRef}
-        className="flex-1 space-y-1 overflow-y-auto pr-1 leading-relaxed"
+        className="flex-1 space-y-0.5 overflow-y-auto pr-1 leading-snug"
       >
         {lines.map((line, i) => (
-          <div key={i} className="whitespace-pre-wrap break-words">
-            {line}
-          </div>
+          <pre
+            key={i}
+            className={`whitespace-pre-wrap break-words font-mono ${
+              line.tone === "cyan"
+                ? "text-[#22d3ee]"
+                : line.tone === "violet"
+                ? "text-[#c4b5fd]"
+                : "text-[#e2e8f0]"
+            }`}
+          >
+            {line.text}
+          </pre>
         ))}
       </div>
       <form
@@ -198,7 +237,7 @@ function TerminalApp() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type 'help'..."
+          placeholder="Type 'help' or 'neofetch'..."
           className="w-full bg-transparent text-xs text-white outline-none placeholder:text-[#475569]"
         />
       </form>
@@ -828,11 +867,11 @@ export function WindowsDesktop({
               height: isMax ? DESKTOP_H - TASKBAR_H : win.height,
               zIndex: win.zIndex,
             }}
-            className={`absolute flex flex-col overflow-hidden border bg-[#0d121d]/96 shadow-2xl ${
+            className={`absolute flex flex-col overflow-hidden border bg-[#0d121d]/96 shadow-[0_18px_42px_rgba(0,0,0,0.7)] ${
               isMax ? "rounded-none" : "rounded-xl"
             } ${
               focusedId === win.id
-                ? "border-[#38bdf8]/45"
+                ? "border-[#38bdf8]/55"
                 : "border-white/15"
             }`}
           >

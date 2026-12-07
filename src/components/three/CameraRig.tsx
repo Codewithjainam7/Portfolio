@@ -18,15 +18,15 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   // Entering doorway threshold
   { progress: 0.16, position: [0.0, 1.46, 2.48], lookAt: [0.0, 1.36, -1.6] },
   // Station 1: Main Ultrawide Monitor (Center Desk — Windows 11 OS)
-  { progress: 0.25, position: [0.0, 1.33, -0.78], lookAt: [0.0, 1.31, -2.38] },
+  { progress: 0.25, position: [0.0, 1.33, -0.76], lookAt: [0.0, 1.31, -2.38] },
   // Sweep smoothly toward Right PC Tower
-  { progress: 0.36, position: [0.34, 1.28, -1.04], lookAt: [0.76, 1.22, -2.18] },
+  { progress: 0.36, position: [0.32, 1.26, -1.02], lookAt: [0.78, 1.2, -2.18] },
   // Station 2: Tempered-Glass PC Tower on Right (Zoom into GPU/AIO/Skills LCD)
-  { progress: 0.45, position: [0.48, 1.15, -1.38], lookAt: [1.34, 1.09, -1.96] },
+  { progress: 0.45, position: [0.44, 1.12, -1.38], lookAt: [1.34, 1.09, -1.96] },
   // Glide cleanly across desk toward Left Open Laptop
-  { progress: 0.56, position: [-0.22, 1.26, -0.95], lookAt: [-0.62, 1.1, -2.08] },
-  // Station 3: Sleek Open Laptop on Left (Zoom into Projects Display)
-  { progress: 0.66, position: [-0.88, 1.1, -1.28], lookAt: [-1.22, 0.93, -1.92] },
+  { progress: 0.56, position: [-0.22, 1.24, -0.95], lookAt: [-0.62, 1.08, -2.08] },
+  // Station 3: Sleek Open Laptop on Left (Zoom straight onto Projects OS Display)
+  { progress: 0.66, position: [-0.82, 1.06, -1.24], lookAt: [-1.21, 0.92, -1.89] },
   // Pan right & tilt up toward Backlit Wall Shelf
   { progress: 0.76, position: [0.42, 1.56, -0.88], lookAt: [2.25, 1.76, -1.65] },
   // Station 4: Backlit Trophy Shelf & Experience Plaques (Right Wall)
@@ -34,8 +34,8 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   // Pull back into cinematic wide room framing (bed, chair, desk, PC)
   { progress: 0.91, position: [2.15, 2.02, 0.65], lookAt: [0.85, 1.44, -1.45] },
   // Station 5: Wide Bedroom Studio Reveal & Desk Terminal
-  { progress: 0.97, position: [2.55, 2.12, 2.42], lookAt: [-0.82, 1.12, -1.35] },
-  { progress: 1.0, position: [2.58, 2.14, 2.46], lookAt: [-0.84, 1.12, -1.35] },
+  { progress: 0.97, position: [2.45, 2.08, 2.42], lookAt: [-0.65, 1.12, -1.35] },
+  { progress: 1.0, position: [2.48, 2.1, 2.46], lookAt: [-0.68, 1.12, -1.38] },
 ];
 
 function mapProgressToCurveU(progress: number): number {
@@ -68,12 +68,15 @@ export function CameraRig() {
   const swayXRef = useRef(0);
   const swayYRef = useRef(0);
   const pcBlendRef = useRef(0);
+  const laptopBlendRef = useRef(0);
 
   const scratchRef = useRef({
     pos: new THREE.Vector3(),
     look: new THREE.Vector3(),
-    pcPos: new THREE.Vector3(0, 1.31, -1.16),
+    pcPos: new THREE.Vector3(0, 1.31, -0.8),
     pcLook: new THREE.Vector3(0, 1.31, -2.38),
+    laptopPos: new THREE.Vector3(-0.88, 1.07, -1.34),
+    laptopLook: new THREE.Vector3(-1.21, 0.92, -1.89),
     forward: new THREE.Vector3(),
     right: new THREE.Vector3(),
     up: new THREE.Vector3(0, 1, 0),
@@ -95,30 +98,36 @@ export function CameraRig() {
     const { camera, size } = state;
     const scratch = scratchRef.current;
 
-    // Smoothly blend into/out of PC Interaction lock at Station 1
     pcBlendRef.current = THREE.MathUtils.damp(
       pcBlendRef.current,
       scrollStore.pcModeLocked ? 1 : 0,
       7.5,
       delta
     );
+    laptopBlendRef.current = THREE.MathUtils.damp(
+      laptopBlendRef.current,
+      scrollStore.laptopModeLocked ? 1 : 0,
+      7.5,
+      delta
+    );
 
-    if (!scrollStore.pcModeLocked) {
+    const anyLock = scrollStore.pcModeLocked || scrollStore.laptopModeLocked;
+    if (!anyLock) {
       smoothProgressRef.current = THREE.MathUtils.damp(
         smoothProgressRef.current,
         scrollStore.targetProgress,
-        5.2,
+        4.2,
         delta
       );
     }
 
-    const velMag = scrollStore.pcModeLocked
+    const velMag = anyLock
       ? 0
       : Math.min(Math.abs(scrollStore.velocity), 3.0);
     dampedVelRef.current = THREE.MathUtils.damp(
       dampedVelRef.current,
       velMag,
-      6.5,
+      5.5,
       delta
     );
 
@@ -134,7 +143,7 @@ export function CameraRig() {
     const aspect = size.width / Math.max(size.height, 1);
     const isPortrait = aspect < 1;
 
-    if (isPortrait && pcBlendRef.current < 0.5) {
+    if (isPortrait && pcBlendRef.current < 0.5 && laptopBlendRef.current < 0.5) {
       const insideRoom = THREE.MathUtils.smoothstep(
         smoothProgressRef.current,
         0.16,
@@ -144,18 +153,18 @@ export function CameraRig() {
       scratch.pos.addScaledVector(scratch.forward, -backoff);
     }
 
-    // Gentle idle head sway (disabled cleanly when interacting with PC OS)
+    const lockAmount = Math.max(pcBlendRef.current, laptopBlendRef.current);
     const idleFactor =
-      (1 - pcBlendRef.current) * (1 - Math.min(dampedVelRef.current / 2.4, 0.65));
+      (1 - lockAmount) * (1 - Math.min(dampedVelRef.current / 2.4, 0.65));
     swayXRef.current = THREE.MathUtils.damp(
       swayXRef.current,
-      scrollStore.pointerX * 0.05 * idleFactor,
+      scrollStore.pointerX * 0.045 * idleFactor,
       3.8,
       delta
     );
     swayYRef.current = THREE.MathUtils.damp(
       swayYRef.current,
-      scrollStore.pointerY * 0.032 * idleFactor,
+      scrollStore.pointerY * 0.028 * idleFactor,
       3.8,
       delta
     );
@@ -165,12 +174,16 @@ export function CameraRig() {
     scratch.look.addScaledVector(scratch.right, swayXRef.current);
     scratch.look.y += swayYRef.current * 0.75;
 
-    // Interpolate toward steady front-on monitor lock when PC interaction is active
     if (pcBlendRef.current > 0.001) {
-      const pcZ = isPortrait ? -0.46 : -0.82;
+      const pcZ = isPortrait ? -0.46 : -0.8;
       scratch.pcPos.set(0, 1.31, pcZ);
       scratch.pos.lerp(scratch.pcPos, pcBlendRef.current);
       scratch.look.lerp(scratch.pcLook, pcBlendRef.current);
+    }
+
+    if (laptopBlendRef.current > 0.001) {
+      scratch.pos.lerp(scratch.laptopPos, laptopBlendRef.current);
+      scratch.look.lerp(scratch.laptopLook, laptopBlendRef.current);
     }
 
     camera.position.copy(scratch.pos);
@@ -189,8 +202,8 @@ export function CameraRig() {
         wideShotWeight * 10;
       const targetBase = THREE.MathUtils.lerp(
         baseFov,
-        isPortrait ? 58 : 46,
-        pcBlendRef.current
+        isPortrait ? 58 : 45,
+        lockAmount
       );
       const velocityBoost = Math.min(dampedVelRef.current * 1.4, 4.0);
       const targetFov = targetBase + velocityBoost;

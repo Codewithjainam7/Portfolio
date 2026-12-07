@@ -207,14 +207,32 @@ export function PcTower({
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Internal illumination for motherboard, GPU, and braided cables */}
+      {/* Internal illumination + cyan/white LED strip highlighting motherboard, GPU, and cables */}
       <pointLight
         position={[-0.06, 0.06, 0.04]}
-        intensity={1.9}
-        distance={1.6}
-        decay={2}
-        color="#67e8f9"
+        intensity={3.6}
+        distance={2.2}
+        decay={1.8}
+        color="#e0f2fe"
       />
+      <mesh position={[-0.125, 0.278, 0]}>
+        <boxGeometry args={[0.014, 0.01, 0.44]} />
+        <meshStandardMaterial
+          color="#f8fafc"
+          emissive="#38bdf8"
+          emissiveIntensity={2.0}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh position={[-0.125, -0.04, 0.235]}>
+        <boxGeometry args={[0.012, 0.46, 0.01]} />
+        <meshStandardMaterial
+          color="#f8fafc"
+          emissive="#a5f3fc"
+          emissiveIntensity={1.6}
+          toneMapped={false}
+        />
+      </mesh>
 
       {/* ==================== CHASSIS FRAME ==================== */}
       {/* Top & Bottom Panels */}
@@ -413,28 +431,25 @@ export function PcTower({
       />
 
       {/* ==================== TRANSPARENT FRONT + SIDE TEMPERED GLASS ==================== */}
-      {/* Side Tempered Glass (-X) */}
+      {/* Lightweight meshStandardMaterial glass (avoids heavy physical transmission GPU stalls) */}
       <mesh position={[-0.148, 0, 0]}>
         <boxGeometry args={[0.008, 0.56, 0.5]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#cbd5e1"
-          roughness={0.06}
-          metalness={0.05}
+          roughness={0.1}
+          metalness={0.9}
           transparent
-          opacity={0.12}
-          reflectivity={0.92}
+          opacity={0.18}
         />
       </mesh>
-      {/* Front Tempered Glass (+Z) */}
       <mesh position={[0, 0, 0.262]}>
         <boxGeometry args={[0.285, 0.56, 0.008]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#cbd5e1"
-          roughness={0.06}
-          metalness={0.05}
+          roughness={0.1}
+          metalness={0.9}
           transparent
-          opacity={0.14}
-          reflectivity={0.92}
+          opacity={0.18}
         />
       </mesh>
     </group>

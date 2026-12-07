@@ -1,4 +1,4 @@
-// Subtle interaction-only Web Audio micro-sounds — OFF by default, zero continuous drones.
+// Interaction-only Web Audio engine — OFF by default, explicit resume() for browser autoplay policy.
 
 class RoomAudioEngine {
   private ctx: AudioContext | null = null;
@@ -26,7 +26,7 @@ class RoomAudioEngine {
     if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
       return this.noiseBuffer;
     }
-    const length = Math.floor(ctx.sampleRate * 0.2);
+    const length = Math.floor(ctx.sampleRate * 0.22);
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) {
@@ -36,9 +36,34 @@ class RoomAudioEngine {
     return buffer;
   }
 
+  private triggerClick(ctx: AudioContext, gainPeak = 0.08): void {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(280, now + 0.028);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1600, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.036);
+  }
+
   public async setEnabled(next: boolean): Promise<boolean> {
-    this.enabled = next;
     if (!next) {
+      this.enabled = false;
       if (this.ctx && this.ctx.state === "running") {
         await this.ctx.suspend();
       }
@@ -51,67 +76,46 @@ class RoomAudioEngine {
       return false;
     }
 
-    if (ctx.state === "suspended") {
+    // Explicitly resume inside user gesture handler for Chrome/Brave autoplay policy
+    if (ctx.state !== "running") {
       await ctx.resume();
     }
-    this.playTick();
+    this.enabled = true;
+    // Play immediate audible confirmation click
+    this.triggerClick(ctx, 0.08);
     return true;
   }
 
   /**
-   * Soft, low-pass filtered mechanical tick (~25ms, very low gain 0.04)
+   * Clean, subtle mechanical click (~30ms, gain 0.08) on UI interaction
    */
   public playTick(): void {
     if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
-
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(620, now);
-    osc.frequency.exponentialRampToValueAtTime(240, now + 0.024);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(950, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.04, now + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.028);
+    this.triggerClick(this.ctx, 0.08);
   }
 
   /**
-   * Gentle, low-pass filtered air whoosh (~150ms, very low gain) for station jumps
+   * Gentle low-pass filtered air whoosh (~160ms) when jumping stations
    */
   public playWhoosh(): void {
     if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
 
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const duration = 0.15;
+    const duration = 0.16;
 
     const source = ctx.createBufferSource();
     source.buffer = this.ensureNoiseBuffer(ctx);
 
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.Q.value = 0.7;
-    filter.frequency.setValueAtTime(680, now);
-    filter.frequency.exponentialRampToValueAtTime(210, now + duration);
+    filter.Q.value = 0.8;
+    filter.frequency.setValueAtTime(820, now);
+    filter.frequency.exponentialRampToValueAtTime(220, now + duration);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.032, now + 0.035);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.035);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     source.connect(filter);

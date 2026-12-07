@@ -9,6 +9,7 @@ class ScrollControllerStore {
   public pointerX = 0;
   public pointerY = 0;
   public pcModeLocked = false;
+  public laptopModeLocked = false;
   public lenis: Lenis | null = null;
 
   private listeners = new Set<ProgressListener>();
@@ -37,7 +38,7 @@ class ScrollControllerStore {
     );
     this.lenis.scrollTo(clamped * maxScroll, {
       immediate,
-      duration: immediate ? 0 : 1.5,
+      duration: immediate ? 0 : 1.7,
       easing: (t: number) => 1 - Math.pow(1 - t, 4),
     });
   }
@@ -47,6 +48,7 @@ class ScrollControllerStore {
     this.smoothProgress = 0;
     this.velocity = 0;
     this.pcModeLocked = false;
+    this.laptopModeLocked = false;
     this.emit(0, 0);
   }
 }

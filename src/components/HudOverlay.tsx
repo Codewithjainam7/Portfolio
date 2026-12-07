@@ -7,6 +7,7 @@ import {
   Copy,
   ExternalLink,
   GitBranch,
+  Laptop,
   Layers,
   Monitor,
   RotateCcw,
@@ -29,12 +30,16 @@ interface HudOverlayProps {
   activeStationId: StationId;
   showScrollPrompt: boolean;
   isInteractingWithPc: boolean;
+  isInteractingWithLaptop: boolean;
   onTogglePcMode: () => void;
-  onExitPcMode: () => void;
+  onToggleLaptopMode: () => void;
+  onExitLocks: () => void;
   activeSkillCategory: SkillCategory;
   onSelectSkillCategory: (cat: SkillCategory) => void;
   selectedProject: ProjectItem;
   onSelectProject: (project: ProjectItem) => void;
+  inspectedProject: ProjectItem | null;
+  onInspectProject: (project: ProjectItem | null) => void;
   onEnableLiteMode: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -44,19 +49,20 @@ export function HudOverlay({
   activeStationId,
   showScrollPrompt,
   isInteractingWithPc,
+  isInteractingWithLaptop,
   onTogglePcMode,
-  onExitPcMode,
+  onToggleLaptopMode,
+  onExitLocks,
   activeSkillCategory,
   onSelectSkillCategory,
   selectedProject,
   onSelectProject,
+  inspectedProject,
+  onInspectProject,
   onEnableLiteMode,
   soundEnabled,
   onToggleSound,
 }: HudOverlayProps) {
-  const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(
-    null
-  );
   const [emailCopied, setEmailCopied] = useState(false);
 
   const progressBarRef = useRef<HTMLDivElement>(null);
@@ -79,8 +85,10 @@ export function HudOverlay({
     STATIONS.find((s) => s.id === activeStationId) ?? STATIONS[0];
 
   const handleJumpStation = (progress: number) => {
-    setInspectedProject(null);
-    if (isInteractingWithPc) onExitPcMode();
+    onInspectProject(null);
+    if (isInteractingWithPc || isInteractingWithLaptop) {
+      onExitLocks();
+    }
     roomAudio.playWhoosh();
     scrollStore.scrollToProgress(progress);
   };
@@ -112,7 +120,11 @@ export function HudOverlay({
             </span>
             <span className="hidden text-xs text-[#64748b] sm:inline">/</span>
             <span className="hidden text-xs font-medium text-[#9ca3b2] sm:inline">
-              {isInteractingWithPc ? "Windows 11 OS" : activeStation.title}
+              {isInteractingWithPc
+                ? "Windows 11 OS"
+                : isInteractingWithLaptop
+                ? "Projects OS"
+                : activeStation.title}
             </span>
           </button>
 
@@ -222,7 +234,7 @@ export function HudOverlay({
         {/* Station 1: Intro Action Dock + Interact with PC / Exit PC Toggle */}
         <div
           aria-hidden={activeStationId !== "intro"}
-          className={`absolute bottom-4 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-500 ${
+          className={`absolute bottom-4 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 ${
             activeStationId === "intro"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -268,7 +280,7 @@ export function HudOverlay({
         {/* Station 2: Skills Category Dock */}
         <div
           aria-hidden={activeStationId !== "skills"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/82 p-2 shadow-xl backdrop-blur-md transition-all duration-500 sm:rounded-full ${
+          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/82 p-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:rounded-full ${
             activeStationId === "skills"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -304,46 +316,72 @@ export function HudOverlay({
           </button>
         </div>
 
-        {/* Station 3: Projects Switcher Dock */}
+        {/* Station 3: Projects Switcher Dock + Interact with Laptop */}
         <div
           aria-hidden={activeStationId !== "projects"}
-          className={`absolute bottom-5 left-1/2 flex w-full max-w-2xl -translate-x-1/2 flex-col gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/82 p-2.5 shadow-xl backdrop-blur-md transition-all duration-500 ${
+          className={`absolute bottom-4 left-1/2 flex w-full max-w-2xl -translate-x-1/2 flex-col gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-2.5 shadow-xl backdrop-blur-md transition-all duration-200 ${
             activeStationId === "projects"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
           }`}
         >
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {PORTFOLIO_DATA.projects.map((project, idx) => {
-              const isSelected = project.id === selectedProject.id;
-              return (
-                <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => {
-                    roomAudio.playTick();
-                    onSelectProject(project);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    isSelected
-                      ? "border-white/30 bg-white/12 text-[#f5f7fa]"
-                      : "border-white/8 bg-white/[0.03] text-[#9ca3b2] hover:text-[#f5f7fa]"
-                  }`}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: project.accentColor }}
-                  />
-                  <span>
-                    {idx + 1}. {project.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {!isInteractingWithLaptop && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {PORTFOLIO_DATA.projects.map((project, idx) => {
+                const isSelected = project.id === selectedProject.id;
+                return (
+                  <button
+                    key={project.id}
+                    type="button"
+                    onClick={() => {
+                      roomAudio.playTick();
+                      onSelectProject(project);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                      isSelected
+                        ? "border-white/30 bg-white/12 text-[#f5f7fa]"
+                        : "border-white/8 bg-white/[0.03] text-[#9ca3b2] hover:text-[#f5f7fa]"
+                    }`}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: project.accentColor }}
+                    />
+                    <span>
+                      {idx + 1}. {project.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-1 pt-2">
-            <div className="flex items-center gap-3">
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 px-1 ${
+              isInteractingWithLaptop ? "" : "border-t border-white/10 pt-2"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  roomAudio.playTick();
+                  onToggleLaptopMode();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                  isInteractingWithLaptop
+                    ? "border border-[#f87171]/45 bg-[#ef4444]/20 text-[#fecaca] hover:bg-[#ef4444]/30"
+                    : "bg-[#22d3ee] text-[#050507] hover:bg-[#67e8f9]"
+                }`}
+              >
+                <Laptop className="h-3.5 w-3.5" />
+                <span>
+                  {isInteractingWithLaptop
+                    ? "Exit Laptop (Esc)"
+                    : "Interact with Laptop"}
+                </span>
+              </button>
+
               <a
                 href={selectedProject.liveUrl}
                 target="_blank"
@@ -351,7 +389,7 @@ export function HudOverlay({
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#22d3ee] hover:underline"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                Live preview
+                Live
               </a>
               <a
                 href={selectedProject.githubUrl}
@@ -369,7 +407,7 @@ export function HudOverlay({
                 type="button"
                 onClick={() => {
                   roomAudio.playTick();
-                  setInspectedProject(selectedProject);
+                  onInspectProject(selectedProject);
                 }}
                 className="rounded-full border border-[#22d3ee]/45 bg-[#22d3ee]/15 px-3.5 py-1 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-[#22d3ee]/25"
               >
@@ -390,7 +428,7 @@ export function HudOverlay({
         {/* Station 4: Experience Bar */}
         <div
           aria-hidden={activeStationId !== "experience"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border border-white/12 bg-[#0c0f18]/82 px-4 py-2 shadow-xl backdrop-blur-md transition-all duration-500 ${
+          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border border-white/12 bg-[#0c0f18]/82 px-4 py-2 shadow-xl backdrop-blur-md transition-all duration-200 ${
             activeStationId === "experience"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -413,7 +451,7 @@ export function HudOverlay({
         <section
           aria-hidden={activeStationId !== "contact"}
           data-lenis-prevent
-          className={`absolute bottom-5 left-1/2 max-h-[42vh] w-full max-w-2xl -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-4 shadow-2xl backdrop-blur-md transition-all duration-500 sm:p-5 ${
+          className={`absolute bottom-5 left-1/2 max-h-[42vh] w-full max-w-2xl -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-4 shadow-2xl backdrop-blur-md transition-all duration-200 sm:p-5 ${
             activeStationId === "contact"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -500,7 +538,7 @@ export function HudOverlay({
       {inspectedProject && (
         <div
           className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-          onClick={() => setInspectedProject(null)}
+          onClick={() => onInspectProject(null)}
         >
           <div
             role="dialog"
@@ -525,7 +563,7 @@ export function HudOverlay({
               <button
                 type="button"
                 aria-label="Close project details"
-                onClick={() => setInspectedProject(null)}
+                onClick={() => onInspectProject(null)}
                 className="rounded-lg border border-white/10 bg-white/5 p-2 text-[#9ca3b2] transition-colors hover:text-white"
               >
                 <X className="h-4 w-4" />

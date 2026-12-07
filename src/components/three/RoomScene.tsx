@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { PORTFOLIO_DATA, ProjectItem, SkillCategory } from "@/data/portfolio";
 import { scrollStore } from "@/lib/scrollState";
 import { BedroomProps } from "./BedroomProps";
-import { MonitorOsSync } from "./MonitorOsPortal";
+import { ScreenOsSync } from "./MonitorOsPortal";
 import { PcTower } from "./PcTower";
 import {
   createExperiencePlaqueTexture,
@@ -22,8 +22,12 @@ import {
 interface RoomSceneProps {
   activeSkillCategory: SkillCategory;
   selectedProject: ProjectItem;
+  isNearMonitor: boolean;
+  isNearLaptop: boolean;
   isInteractingWithPc: boolean;
+  isInteractingWithLaptop: boolean;
   onEnterPcMode: () => void;
+  onEnterLaptopMode: () => void;
   onShadersCompiled?: () => void;
 }
 
@@ -87,8 +91,12 @@ export function ShaderCompiler({
 export function RoomScene({
   activeSkillCategory,
   selectedProject,
+  isNearMonitor,
+  isNearLaptop,
   isInteractingWithPc,
+  isInteractingWithLaptop,
   onEnterPcMode,
+  onEnterLaptopMode,
   onShadersCompiled,
 }: RoomSceneProps) {
   const doorHingeRef = useRef<THREE.Group>(null);
@@ -289,11 +297,11 @@ export function RoomScene({
       <color attach="background" args={["#0b0d14"]} />
       <fog attach="fog" args={["#0b0d14", 8.5, 22.0]} />
 
-      {/* Studio Reflection Environment (renders once on mount) */}
-      <Environment resolution={256} frames={1}>
+      {/* Studio Reflection Environment (lightweight 128px baked cubemap) */}
+      <Environment resolution={128} frames={1}>
         <Lightformer
           form="rect"
-          intensity={2.4}
+          intensity={2.6}
           color="#38bdf8"
           position={[-4.2, 2.6, -1.2]}
           scale={[6, 2.6, 1]}
@@ -301,7 +309,7 @@ export function RoomScene({
         />
         <Lightformer
           form="rect"
-          intensity={1.9}
+          intensity={2.1}
           color="#f8fafc"
           position={[0, 4.6, -0.8]}
           rotation={[Math.PI / 2, 0, 0]}
@@ -309,7 +317,7 @@ export function RoomScene({
         />
         <Lightformer
           form="rect"
-          intensity={2.0}
+          intensity={2.2}
           color="#a78bfa"
           position={[4.2, 2.4, -1.2]}
           scale={[6, 2.6, 1]}
@@ -317,7 +325,7 @@ export function RoomScene({
         />
         <Lightformer
           form="rect"
-          intensity={1.25}
+          intensity={1.5}
           color="#cbd5e1"
           position={[0, 1.6, 4.5]}
           scale={[6, 3, 1]}
@@ -325,28 +333,28 @@ export function RoomScene({
         />
       </Environment>
 
-      {/* Studio Lighting Rig */}
-      <hemisphereLight args={["#dbeafe", "#181c28", 0.45]} />
-      <ambientLight intensity={0.34} color="#cbd5e1" />
+      {/* Studio Lighting Rig — clear visibility, zero dark muddy zones */}
+      <hemisphereLight args={["#e0f2fe", "#1e2436", 0.7]} />
+      <ambientLight intensity={0.5} color="#e2e8f0" />
 
       <primitive object={spotTarget} />
       <spotLight
         ref={deskSpotRef}
         position={[0.05, 3.35, -1.25]}
-        angle={0.78}
+        angle={0.82}
         penumbra={0.85}
-        intensity={19}
-        distance={8.5}
-        decay={1.8}
-        color="#f1f5f9"
+        intensity={22}
+        distance={9}
+        decay={1.7}
+        color="#f8fafc"
       />
 
-      {/* Local architectural accent fills */}
-      <pointLight position={[0, 2.45, 4.0]} intensity={5.2} distance={7.5} decay={2} color="#38bdf8" />
-      <pointLight position={[0.0, 1.8, -3.2]} intensity={4.2} distance={7} decay={2} color="#22d3ee" />
-      <pointLight position={[1.25, 1.25, -1.65]} intensity={4.0} distance={5} decay={2} color="#38bdf8" />
-      <pointLight position={[-1.25, 1.35, -1.65]} intensity={3.2} distance={5} decay={2} color="#93c5fd" />
-      <pointLight position={[2.6, 2.2, -1.35]} intensity={5.5} distance={6.5} decay={2} color="#a78bfa" />
+      {/* Dedicated soft key lights aimed at corridor, desk, PC internals, laptop, and trophy shelf */}
+      <pointLight position={[0, 2.45, 4.0]} intensity={5.6} distance={8} decay={1.9} color="#38bdf8" />
+      <pointLight position={[0.0, 1.85, -3.1]} intensity={4.8} distance={7.5} decay={1.9} color="#22d3ee" />
+      <pointLight position={[1.25, 1.25, -1.55]} intensity={4.6} distance={5.5} decay={1.9} color="#7dd3fc" />
+      <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.4} distance={5.5} decay={1.9} color="#bae6fd" />
+      <pointLight position={[2.6, 2.2, -1.35]} intensity={5.8} distance={6.8} decay={1.9} color="#a78bfa" />
 
       {/* ==================== ARCHITECTURAL SHELL ==================== */}
       <mesh position={[0, 0, 1.0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -806,8 +814,10 @@ export function RoomScene({
           />
         </mesh>
 
-        {/* Real Operable Windows 11 Dark Mode OS Matrix Sync */}
-        <MonitorOsSync
+        {/* Real Operable Windows 11 Dark Mode OS Matrix Sync (active only near Station 1) */}
+        <ScreenOsSync
+          id="monitor"
+          active={isNearMonitor}
           distanceFactor={0.5}
           position={[0, 0, 0.004]}
           doorMeshRef={doorSlabRef}
@@ -857,7 +867,15 @@ export function RoomScene({
             <boxGeometry args={[0.42, 0.27, 0.01]} />
             <meshStandardMaterial color="#1e2433" roughness={0.26} metalness={0.88} />
           </mesh>
-          <mesh position={[0, 0.136, 0.006]}>
+          <mesh
+            position={[0, 0.136, 0.006]}
+            onClick={(e) => {
+              if (!isInteractingWithLaptop) {
+                e.stopPropagation();
+                onEnterLaptopMode();
+              }
+            }}
+          >
             <planeGeometry args={[0.395, 0.246]} />
             <meshStandardMaterial
               map={laptopTex}
@@ -867,6 +885,13 @@ export function RoomScene({
               roughness={0.16}
             />
           </mesh>
+          {/* Interactive Windows 11 Projects OS projected onto Laptop Screen only near Station 3 */}
+          <ScreenOsSync
+            id="laptop"
+            active={isNearLaptop}
+            distanceFactor={0.25}
+            position={[0, 0.136, 0.009]}
+          />
         </group>
       </group>
 
