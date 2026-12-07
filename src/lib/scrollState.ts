@@ -1,5 +1,7 @@
 import type Lenis from "lenis";
 
+export type RoomMoodMode = "auto" | "cyber" | "amber" | "violet";
+
 type ProgressListener = (smoothProgress: number, velocity: number) => void;
 
 class ScrollControllerStore {
@@ -12,6 +14,7 @@ class ScrollControllerStore {
   public pcModeLocked = false;
   public laptopModeLocked = false;
   public isSoundActive = false;
+  public moodMode: RoomMoodMode = "auto";
   public lastKeyPulseTime = -10;
   public lenis: Lenis | null = null;
 

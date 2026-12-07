@@ -129,6 +129,11 @@ export function RoomScene({
   const trophySpinVelRef = useRef({ octa: 0.55, dodec: 0.45 });
   const moonShaftMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const airTurbineRef = useRef<THREE.Group>(null);
+  const deskGyroOuterRef = useRef<THREE.Mesh>(null);
+  const deskGyroMidRef = useRef<THREE.Mesh>(null);
+  const deskGyroCoreRef = useRef<THREE.Mesh>(null);
+  const eqBarRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const monitorBiasMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const dustPointsRef = useRef<THREE.Points>(null);
   const deskSpotRef = useRef<THREE.SpotLight>(null);
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
@@ -145,6 +150,8 @@ export function RoomScene({
     keypadStandby: new THREE.Color("#22d3ee"),
     keypadGranted: new THREE.Color("#34d399"),
     scratchColor: new THREE.Color(),
+    targetSky: new THREE.Color(),
+    targetBack: new THREE.Color(),
     wooferAmp: 0,
   });
 
@@ -195,10 +202,12 @@ export function RoomScene({
       new THREE.BufferAttribute(particlePositions, 3)
     );
     const dustMat = new THREE.PointsMaterial({
-      color: "#93c5fd",
-      size: 0.018,
+      color: "#bae6fd",
+      map: steamTex,
+      size: 0.036,
+      alphaTest: 0.01,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.44,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -482,25 +491,62 @@ export function RoomScene({
       );
     }
 
-    // 6. Station-Synced Dynamic Ambient Lighting Mood Crossfades
-    if (hemiLightRef.current) {
+    // 6. Station-Synced Dynamic Ambient Lighting Mood Crossfades + Interactive Mood Override
+    const mode = scrollStore.moodMode;
+    if (mode === "auto") {
       const midViolet = THREE.MathUtils.smoothstep(p, 0.52, 0.8);
       const lateWarm = THREE.MathUtils.smoothstep(p, 0.85, 0.97);
-      scratch.scratchColor
+      scratch.targetSky
         .copy(scratch.skyCool)
         .lerp(scratch.skyViolet, midViolet * 0.55)
         .lerp(scratch.skyWarm, lateWarm * 0.65);
-      hemiLightRef.current.color.copy(scratch.scratchColor);
-    }
-    if (deskBackKeyRef.current) {
-      const midViolet = THREE.MathUtils.smoothstep(p, 0.54, 0.82);
-      const lateWarm = THREE.MathUtils.smoothstep(p, 0.86, 0.97);
-      scratch.scratchColor
+      scratch.targetBack
         .copy(scratch.backCyan)
         .lerp(scratch.backViolet, midViolet)
         .lerp(scratch.backWarm, lateWarm * 0.72);
-      deskBackKeyRef.current.color.copy(scratch.scratchColor);
+    } else if (mode === "cyber") {
+      scratch.targetSky.copy(scratch.skyCool);
+      scratch.targetBack.copy(scratch.backCyan);
+    } else if (mode === "amber") {
+      scratch.targetSky.copy(scratch.skyWarm);
+      scratch.targetBack.copy(scratch.backWarm);
+    } else {
+      scratch.targetSky.copy(scratch.skyViolet);
+      scratch.targetBack.copy(scratch.backViolet);
     }
+
+    if (hemiLightRef.current) {
+      hemiLightRef.current.color.lerp(scratch.targetSky, Math.min(delta * 5.0, 1));
+    }
+    if (deskBackKeyRef.current) {
+      deskBackKeyRef.current.color.lerp(scratch.targetBack, Math.min(delta * 5.0, 1));
+    }
+    if (monitorBiasMatRef.current) {
+      monitorBiasMatRef.current.color.lerp(scratch.targetBack, Math.min(delta * 5.0, 1));
+      monitorBiasMatRef.current.emissive.lerp(scratch.targetBack, Math.min(delta * 5.0, 1));
+    }
+
+    // 7. Continuous 3-Axis Kinetic Desk Gyroscope
+    if (deskGyroOuterRef.current && deskGyroMidRef.current && deskGyroCoreRef.current) {
+      deskGyroOuterRef.current.rotation.y += delta * 0.58;
+      deskGyroOuterRef.current.rotation.x = Math.sin(t * 0.6) * 0.35;
+      deskGyroMidRef.current.rotation.x += delta * 0.95;
+      deskGyroMidRef.current.rotation.z += delta * 0.35;
+      deskGyroCoreRef.current.position.y = 0.056 + Math.sin(t * 2.2) * 0.004;
+    }
+
+    // 8. Studio Control Tablet Animated 10-Band EQ Telemetry Bars
+    const eqBoost =
+      (scrollStore.isSoundActive ? 1.0 : 0.35) + (isRippling ? 0.45 : 0);
+    eqBarRefs.current.forEach((bar, bIdx) => {
+      if (!bar) return;
+      const lvl =
+        0.25 +
+        (0.5 + 0.5 * Math.sin(t * (3.6 + bIdx * 0.45) + bIdx * 1.3)) *
+          0.75 *
+          eqBoost;
+      bar.scale.y = THREE.MathUtils.damp(bar.scale.y, Math.min(lvl, 1.35), 11.0, delta);
+    });
 
     // Subtle atmospheric breeze glow modulation on window moonlight beams
     moonShaftMatRefs.current.forEach((mat, i) => {
@@ -1864,10 +1910,99 @@ export function RoomScene({
             <meshStandardMaterial color="#05070b" roughness={0.95} />
           </mesh>
         </group>
+
+        {/* Brushed Desk Cable Grommet Rings */}
+        {[-0.64, 0.64].map((gx) => (
+          <mesh key={gx} position={[gx, 0.786, -2.42]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.018, 0.028, 20]} />
+            <meshStandardMaterial color="#64748b" roughness={0.3} metalness={0.9} />
+          </mesh>
+        ))}
+
+        {/* Continuous 3-Axis Kinetic Brass & Obsidian Desk Gyroscope */}
+        <group position={[-0.56, 0.785, -2.26]}>
+          <mesh position={[0, 0.006, 0]}>
+            <cylinderGeometry args={[0.036, 0.04, 0.012, 20]} />
+            <meshStandardMaterial
+              color="#cbd5e1"
+              map={assets.metalMaps.map}
+              roughnessMap={assets.metalMaps.roughnessMap}
+              roughness={0.4}
+              metalness={0.88}
+            />
+          </mesh>
+          <mesh ref={deskGyroOuterRef} position={[0, 0.056, 0]}>
+            <torusGeometry args={[0.042, 0.0028, 10, 28]} />
+            <meshStandardMaterial color="#f59e0b" roughness={0.22} metalness={0.92} />
+          </mesh>
+          <mesh ref={deskGyroMidRef} position={[0, 0.056, 0]}>
+            <torusGeometry args={[0.031, 0.0024, 10, 24]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.2} metalness={0.94} />
+          </mesh>
+          <mesh ref={deskGyroCoreRef} position={[0, 0.056, 0]}>
+            <sphereGeometry args={[0.011, 16, 16]} />
+            <meshStandardMaterial
+              color="#22d3ee"
+              emissive="#22d3ee"
+              emissiveIntensity={1.4}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+
+        {/* Studio Control Surface Tablet with Animated 10-Band 3D EQ Telemetry */}
+        <group position={[0.74, 0.785, -2.02]} rotation={[0, -0.22, 0]}>
+          <RoundedBox args={[0.14, 0.01, 0.085]} radius={0.003} smoothness={2} position={[0, 0.005, 0]}>
+            <meshStandardMaterial color="#161b26" roughness={0.35} metalness={0.85} />
+          </RoundedBox>
+          <group position={[0, 0.052, -0.005]} rotation={[-0.42, 0, 0]}>
+            <RoundedBox args={[0.165, 0.105, 0.008]} radius={0.004} smoothness={3}>
+              <meshStandardMaterial
+                color="#cbd5e1"
+                map={assets.metalMaps.map}
+                roughnessMap={assets.metalMaps.roughnessMap}
+                roughness={0.42}
+                metalness={0.88}
+              />
+            </RoundedBox>
+            <mesh position={[0, 0, 0.0045]}>
+              <planeGeometry args={[0.15, 0.09]} />
+              <meshStandardMaterial color="#070a12" roughness={0.2} />
+            </mesh>
+            {Array.from({ length: 10 }).map((_, bIdx) => (
+              <mesh
+                key={bIdx}
+                ref={(el) => {
+                  eqBarRefs.current[bIdx] = el;
+                }}
+                position={[-0.054 + bIdx * 0.012, -0.022, 0.006]}
+              >
+                <boxGeometry args={[0.0065, 0.045, 0.002]} />
+                <meshStandardMaterial
+                  color={bIdx % 2 === 0 ? "#22d3ee" : "#a78bfa"}
+                  emissive={bIdx % 2 === 0 ? "#22d3ee" : "#a78bfa"}
+                  emissiveIntensity={1.35}
+                  toneMapped={false}
+                />
+              </mesh>
+            ))}
+          </group>
+        </group>
       </group>
 
       {/* ==================== STATION 1: ULTRAWIDE MONITOR + WINDOWS 11 OS ==================== */}
       <group position={[0, 1.32, -2.38]}>
+        {/* Rear Ambilight Bias Strip casting glow onto Smoked-Walnut Acoustic Wall */}
+        <mesh position={[0, 0, -0.036]}>
+          <boxGeometry args={[1.42, 0.44, 0.008]} />
+          <meshStandardMaterial
+            ref={monitorBiasMatRef}
+            color="#22d3ee"
+            emissive="#22d3ee"
+            emissiveIntensity={0.88}
+            toneMapped={false}
+          />
+        </mesh>
         {/* Aluminum Monitor Chassis Frame */}
         <RoundedBox args={[1.63, 0.625, 0.026]} radius={0.008} smoothness={3} position={[0, 0, -0.02]}>
           <meshStandardMaterial

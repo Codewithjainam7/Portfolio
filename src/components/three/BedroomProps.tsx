@@ -294,6 +294,15 @@ export function BedroomProps() {
           depthWrite={false}
         />
       </mesh>
+      <mesh position={[-3.52, 0.011, -2.55]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.62, 0.62]} />
+        <meshBasicMaterial
+          map={assets.shadowTex}
+          transparent
+          opacity={0.76}
+          depthWrite={false}
+        />
+      </mesh>
       <mesh position={[-0.65, 0.006, -0.75]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[6.22, 4.02]} />
         <meshStandardMaterial color="#10141f" roughness={0.96} metalness={0.04} />
@@ -444,6 +453,22 @@ export function BedroomProps() {
             bumpScale={0.008}
             roughnessMap={assets.fabricMaps.roughnessMap}
             roughness={0.96}
+            metalness={0.04}
+          />
+        </RoundedBox>
+        {/* Draped Knit Foot Runner Across Mattress Edge */}
+        <RoundedBox
+          args={[0.38, 0.025, 1.44]}
+          radius={0.01}
+          smoothness={3}
+          position={[0.72, 0.435, 0]}
+        >
+          <meshStandardMaterial
+            color="#222d42"
+            bumpMap={assets.fabricMaps.bumpMap}
+            bumpScale={0.007}
+            roughnessMap={assets.fabricMaps.roughnessMap}
+            roughness={0.95}
             metalness={0.04}
           />
         </RoundedBox>
@@ -924,44 +949,49 @@ export function BedroomProps() {
         })}
       </group>
 
-      {/* ==================== TALL SCULPTED BOTANICAL PLANT (LATHE VASE & CURVED FRONDS) ==================== */}
-      <group position={[3.55, 0, 0.46]}>
-        <mesh geometry={assets.potGeo}>
-          <meshStandardMaterial color="#1f2737" roughness={0.56} metalness={0.24} />
-        </mesh>
-        <mesh position={[0, 0.376, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.158, 0.008, 10, 24]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.28} metalness={0.88} />
-        </mesh>
-        <mesh position={[0, 0.35, 0]}>
-          <cylinderGeometry args={[0.145, 0.145, 0.03, 18]} />
-          <meshStandardMaterial color="#141821" roughness={0.95} />
-        </mesh>
-        {/* Organic Arched Tube Stems & Layered Teardrop Leaves */}
-        {assets.stemGeos.map((geo, i) => {
-          const tip = assets.leafEnds[i];
-          const rotY = (i / 6) * Math.PI * 2;
-          return (
-            <group key={i}>
-              <mesh geometry={geo}>
-                <meshStandardMaterial color="#14532d" roughness={0.68} />
-              </mesh>
-              <mesh
-                position={[tip.x, tip.y, tip.z]}
-                rotation={[0.85, rotY, 0.18]}
-                scale={[1.25, 1, 0.14]}
-              >
-                <coneGeometry args={[0.09, 0.25, 8]} />
-                <meshStandardMaterial
-                  color={i % 2 === 0 ? "#15803d" : "#16a34a"}
-                  roughness={0.56}
-                  metalness={0.05}
-                />
-              </mesh>
-            </group>
-          );
-        })}
-      </group>
+      {/* ==================== SCULPTED BOTANICAL FLOOR PLANTS (VISIBLE HERO CORNER + RIGHT WALL) ==================== */}
+      {[
+        [-3.52, 0, -2.55] as [number, number, number],
+        [3.55, 0, 0.46] as [number, number, number],
+      ].map((plantPos, pIdx) => (
+        <group key={pIdx} position={plantPos} rotation={[0, pIdx === 0 ? 0.8 : 0, 0]}>
+          <mesh geometry={assets.potGeo}>
+            <meshStandardMaterial color="#1f2737" roughness={0.56} metalness={0.24} />
+          </mesh>
+          <mesh position={[0, 0.376, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.158, 0.008, 10, 24]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.28} metalness={0.88} />
+          </mesh>
+          <mesh position={[0, 0.35, 0]}>
+            <cylinderGeometry args={[0.145, 0.145, 0.03, 18]} />
+            <meshStandardMaterial color="#141821" roughness={0.95} />
+          </mesh>
+          {/* Organic Arched Tube Stems & Layered Teardrop Leaves */}
+          {assets.stemGeos.map((geo, i) => {
+            const tip = assets.leafEnds[i];
+            const rotY = (i / 6) * Math.PI * 2;
+            return (
+              <group key={i}>
+                <mesh geometry={geo}>
+                  <meshStandardMaterial color="#14532d" roughness={0.68} />
+                </mesh>
+                <mesh
+                  position={[tip.x, tip.y, tip.z]}
+                  rotation={[0.85, rotY, 0.18]}
+                  scale={[1.25, 1, 0.14]}
+                >
+                  <coneGeometry args={[0.09, 0.25, 8]} />
+                  <meshStandardMaterial
+                    color={i % 2 === 0 ? "#15803d" : "#16a34a"}
+                    roughness={0.56}
+                    metalness={0.05}
+                  />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+      ))}
 
       {/* ==================== DESIGNER ERGONOMIC STUDIO CHAIR (DYNAMIC TUCK-AWAY + SMOOTH SWIVEL) ==================== */}
       <group ref={chairRootRef} position={[0.56, 0, -0.96]}>

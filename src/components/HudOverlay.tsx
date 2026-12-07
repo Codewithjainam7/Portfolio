@@ -11,6 +11,7 @@ import {
   Layers,
   Monitor,
   RotateCcw,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -24,7 +25,7 @@ import {
   StationId,
 } from "@/data/portfolio";
 import { roomAudio } from "@/lib/audio";
-import { scrollStore } from "@/lib/scrollState";
+import { RoomMoodMode, scrollStore } from "@/lib/scrollState";
 
 interface HudOverlayProps {
   activeStationId: StationId;
@@ -64,6 +65,15 @@ export function HudOverlay({
   onToggleSound,
 }: HudOverlayProps) {
   const [emailCopied, setEmailCopied] = useState(false);
+  const [moodMode, setMoodMode] = useState<RoomMoodMode>("auto");
+
+  const handleCycleMood = () => {
+    const order: RoomMoodMode[] = ["auto", "cyber", "amber", "violet"];
+    const next = order[(order.indexOf(moodMode) + 1) % order.length];
+    scrollStore.moodMode = next;
+    setMoodMode(next);
+    roomAudio.playTick();
+  };
 
   const progressBarRef = useRef<HTMLDivElement>(null);
   const progressValueRef = useRef<HTMLSpanElement>(null);
@@ -159,6 +169,24 @@ export function HudOverlay({
           </nav>
 
           <div className="pointer-events-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCycleMood}
+              title="Cycle room lighting mood"
+              className={`hidden items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] sm:flex ${
+                moodMode === "auto"
+                  ? "border-white/10 bg-[#080b12]/72 text-[#9ca3b2] hover:border-white/25 hover:text-[#f5f7fa]"
+                  : moodMode === "amber"
+                  ? "border-[#fbbf24]/50 bg-[#fbbf24]/15 text-[#fef3c7]"
+                  : moodMode === "violet"
+                  ? "border-[#a78bfa]/50 bg-[#a78bfa]/15 text-[#ede9fe]"
+                  : "border-[#22d3ee]/50 bg-[#22d3ee]/15 text-[#cffafe]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="capitalize">{moodMode === "auto" ? "Mood" : moodMode}</span>
+            </button>
+
             <button
               type="button"
               onClick={onToggleSound}
