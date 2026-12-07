@@ -1,4 +1,5 @@
 // Interaction-only Web Audio engine — OFF by default, explicit resume() for browser autoplay policy.
+import { scrollStore } from "./scrollState";
 
 class RoomAudioEngine {
   private ctx: AudioContext | null = null;
@@ -64,6 +65,7 @@ class RoomAudioEngine {
   public async setEnabled(next: boolean): Promise<boolean> {
     if (!next) {
       this.enabled = false;
+      scrollStore.isSoundActive = false;
       if (this.ctx && this.ctx.state === "running") {
         await this.ctx.suspend();
       }
@@ -73,6 +75,7 @@ class RoomAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) {
       this.enabled = false;
+      scrollStore.isSoundActive = false;
       return false;
     }
 
@@ -81,6 +84,7 @@ class RoomAudioEngine {
       await ctx.resume();
     }
     this.enabled = true;
+    scrollStore.isSoundActive = true;
     // Play immediate audible confirmation click
     this.triggerClick(ctx, 0.08);
     return true;
@@ -90,6 +94,7 @@ class RoomAudioEngine {
    * Clean, subtle mechanical click (~30ms, gain 0.08) on UI interaction
    */
   public playTick(): void {
+    scrollStore.triggerKeyPulse();
     if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
     this.triggerClick(this.ctx, 0.08);
   }
@@ -135,6 +140,7 @@ class RoomAudioEngine {
     this.noiseBuffer = null;
     this.ctx = null;
     this.enabled = false;
+    scrollStore.isSoundActive = false;
   }
 }
 

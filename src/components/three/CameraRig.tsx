@@ -128,6 +128,8 @@ export function CameraRig() {
 
   const smoothProgressRef = useRef(scrollStore.smoothProgress);
   const dampedVelRef = useRef(0);
+  const signedVelRef = useRef(0);
+  const rollRef = useRef(0);
   const swayXRef = useRef(0);
   const swayYRef = useRef(0);
   const pcBlendRef = useRef(0);
@@ -193,6 +195,15 @@ export function CameraRig() {
     dampedVelRef.current = THREE.MathUtils.damp(
       dampedVelRef.current,
       velMag,
+      5.0,
+      delta
+    );
+    const signedVelTarget = anyLock
+      ? 0
+      : THREE.MathUtils.clamp(scrollStore.signedVelocity, -3.5, 3.5);
+    signedVelRef.current = THREE.MathUtils.damp(
+      signedVelRef.current,
+      signedVelTarget,
       5.0,
       delta
     );
@@ -299,6 +310,17 @@ export function CameraRig() {
 
     camera.position.copy(scratch.dampedPos);
     camera.lookAt(scratch.dampedLook);
+
+    // Subtle velocity-linked anamorphic camera banking roll (+/- 0.5 deg max)
+    const targetRoll = THREE.MathUtils.clamp(
+      -signedVelRef.current * 0.0028 * (1 - lockAmount),
+      -0.009,
+      0.009
+    );
+    rollRef.current = THREE.MathUtils.damp(rollRef.current, targetRoll, 5.5, delta);
+    if (Math.abs(rollRef.current) > 0.00005) {
+      camera.rotateZ(rollRef.current);
+    }
 
     if (camera instanceof THREE.PerspectiveCamera) {
       const wideShotWeight = THREE.MathUtils.smoothstep(

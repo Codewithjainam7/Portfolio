@@ -54,12 +54,16 @@ export function LaptopProjectsOs({
         if (!isInteracting) onRequestInteract();
       }}
       style={{ width: LAPTOP_W, height: LAPTOP_H }}
-      className="relative flex flex-col overflow-hidden bg-[#070b14] text-[#f5f7fa] select-none"
+      className="os-wake-reveal relative flex flex-col overflow-hidden bg-[#070b14] text-[#f5f7fa] select-none"
     >
       {/* Windows 11 Dark Bloom Wallpaper */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_60%_40%,rgba(56,189,248,0.22),transparent_60%),radial-gradient(ellipse_at_25%_75%,rgba(139,92,246,0.24),transparent_55%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="os-scan-sweep pointer-events-none absolute inset-x-0 top-0 z-50 h-20 bg-gradient-to-b from-transparent via-[#38bdf8]/18 to-transparent"
       />
 
       {/* Focused Projects Explorer Window */}

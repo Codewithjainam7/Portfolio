@@ -15,6 +15,7 @@ import {
   createDoorKeypadTexture,
   createSlateTileMaps,
   createSmokedWalnutMaps,
+  createSteamPuffTexture,
 } from "./pbrMaterials";
 import {
   createExperiencePlaqueTexture,
@@ -107,12 +108,43 @@ export function RoomScene({
   onShadersCompiled,
 }: RoomSceneProps) {
   const doorHingeRef = useRef<THREE.Group>(null);
+  const doorHandlePivotRef = useRef<THREE.Group>(null);
   const doorSlabRef = useRef<THREE.Mesh>(null);
   const doorStripMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const thresholdMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const keypadLedMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const slatsRef = useRef<THREE.InstancedMesh>(null);
   const keycapsRef = useRef<THREE.InstancedMesh>(null);
+  const keycapsBaseRef = useRef<{ x: number; y: number; z: number; sx: number }[]>([]);
+  const keyWasActiveRef = useRef(false);
+  const macroMatRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const speakerWooferRefs = useRef<(THREE.Group | null)[]>([]);
+  const steamMeshRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const steamMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const octaTrophyRef = useRef<THREE.Group>(null);
+  const octaMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const dodecTrophyRef = useRef<THREE.Mesh>(null);
+  const dodecMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const trophyHoverRef = useRef({ octa: false, dodec: false });
+  const trophySpinVelRef = useRef({ octa: 0.55, dodec: 0.45 });
   const dustPointsRef = useRef<THREE.Points>(null);
   const deskSpotRef = useRef<THREE.SpotLight>(null);
+  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
+  const deskBackKeyRef = useRef<THREE.PointLight>(null);
+
+  const animScratchRef = useRef({
+    dummy: new THREE.Object3D(),
+    skyCool: new THREE.Color("#e0f2fe"),
+    skyViolet: new THREE.Color("#ddd6fe"),
+    skyWarm: new THREE.Color("#fde68a"),
+    backCyan: new THREE.Color("#22d3ee"),
+    backViolet: new THREE.Color("#a78bfa"),
+    backWarm: new THREE.Color("#f59e0b"),
+    keypadStandby: new THREE.Color("#22d3ee"),
+    keypadGranted: new THREE.Color("#34d399"),
+    scratchColor: new THREE.Color(),
+    wooferAmp: 0,
+  });
 
   const spotTarget = useMemo(() => {
     const obj = new THREE.Object3D();
@@ -146,6 +178,7 @@ export function RoomScene({
     const slateMaps = createSlateTileMaps(8, 8);
     const shadowTex = createContactShadowTexture();
     const keypadTex = createDoorKeypadTexture();
+    const steamTex = createSteamPuffTexture();
 
     const particleCount = 90;
     const particlePositions = new Float32Array(particleCount * 3);
@@ -184,6 +217,7 @@ export function RoomScene({
       slateMaps,
       shadowTex,
       keypadTex,
+      steamTex,
     };
   }, []);
 
@@ -223,6 +257,8 @@ export function RoomScene({
       assets.slateMaps.dispose();
       assets.shadowTex.dispose();
       assets.keypadTex.dispose();
+      assets.steamTex.dispose();
+      document.body.style.cursor = "auto";
     };
   }, [assets]);
 
@@ -259,14 +295,18 @@ export function RoomScene({
       { count: 8, z: 0.044, y: 0.01 },
     ];
 
+    const baseList: { x: number; y: number; z: number; sx: number }[] = [];
+
     rows.forEach((row, rIdx) => {
       for (let c = 0; c < row.count; c++) {
         if (idx >= 61) return;
         const isSpace = rIdx === 4 && c === 3;
         const xSpread = row.count === 8 ? 0.036 : 0.0245;
         const x = (c - (row.count - 1) / 2) * xSpread;
+        const sx = isSpace ? 4.4 : 1;
+        baseList.push({ x, y: row.y, z: row.z, sx });
         dummy.position.set(x, row.y, row.z);
-        dummy.scale.set(isSpace ? 4.4 : 1, 1, 1);
+        dummy.scale.set(sx, 1, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(idx, dummy.matrix);
 
@@ -281,6 +321,7 @@ export function RoomScene({
       }
     });
 
+    keycapsBaseRef.current = baseList;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, []);
@@ -289,6 +330,20 @@ export function RoomScene({
     const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
     const p = scrollStore.smoothProgress;
+    const scratch = animScratchRef.current;
+
+    // 1. Door Latch Depression, Keypad Flash & Swing Choreography
+    if (doorHandlePivotRef.current) {
+      const depress =
+        THREE.MathUtils.smoothstep(p, 0.01, 0.028) *
+        (1 - THREE.MathUtils.smoothstep(p, 0.036, 0.085));
+      doorHandlePivotRef.current.rotation.z = THREE.MathUtils.damp(
+        doorHandlePivotRef.current.rotation.z,
+        depress * 0.36,
+        14.0,
+        delta
+      );
+    }
 
     if (doorHingeRef.current) {
       const openFactor = THREE.MathUtils.smoothstep(p, 0.025, 0.145);
@@ -303,7 +358,146 @@ export function RoomScene({
 
     if (doorStripMatRef.current) {
       doorStripMatRef.current.emissiveIntensity =
-        1.45 + THREE.MathUtils.smoothstep(p, 0.01, 0.1) * 1.1;
+        0.85 + THREE.MathUtils.smoothstep(p, 0.01, 0.1) * 1.15;
+    }
+
+    if (thresholdMatRef.current) {
+      const stepThrough =
+        THREE.MathUtils.smoothstep(p, 0.015, 0.06) *
+        (1 - THREE.MathUtils.smoothstep(p, 0.14, 0.22));
+      thresholdMatRef.current.emissiveIntensity = 1.1 + stepThrough * 1.35 + Math.sin(t * 2.2) * 0.1;
+    }
+
+    if (keypadLedMatRef.current) {
+      const unlocked = THREE.MathUtils.smoothstep(p, 0.01, 0.035);
+      scratch.scratchColor
+        .copy(scratch.keypadStandby)
+        .lerp(scratch.keypadGranted, unlocked);
+      keypadLedMatRef.current.color.copy(scratch.scratchColor);
+      keypadLedMatRef.current.emissive.copy(scratch.scratchColor);
+      keypadLedMatRef.current.emissiveIntensity =
+        unlocked > 0.2 ? 2.2 : 1.1 + Math.sin(t * 3.0) * 0.35;
+    }
+
+    // 2. Sound-Reactive Speaker Woofer Cones
+    scratch.wooferAmp = THREE.MathUtils.damp(
+      scratch.wooferAmp,
+      scrollStore.isSoundActive ? 1 : 0,
+      5.5,
+      delta
+    );
+    if (scratch.wooferAmp > 0.005) {
+      const excursion =
+        (Math.sin(t * 22) * 0.0018 + Math.sin(t * 9.5) * 0.0011) *
+        scratch.wooferAmp;
+      speakerWooferRefs.current.forEach((grp) => {
+        if (grp) grp.position.z = excursion;
+      });
+    } else {
+      speakerWooferRefs.current.forEach((grp) => {
+        if (grp && grp.position.z !== 0) grp.position.z = 0;
+      });
+    }
+
+    // 3. Keycap Typing Ripple + 3x4 Macro Pad Breathing Pulse
+    const nowSec = typeof performance !== "undefined" ? performance.now() * 0.001 : t;
+    const keyElapsed = nowSec - scrollStore.lastKeyPulseTime;
+    const isRippling = keyElapsed >= 0 && keyElapsed < 0.75;
+    const keyMesh = keycapsRef.current;
+    const baseList = keycapsBaseRef.current;
+    if (keyMesh && baseList.length === 61 && (isRippling || keyWasActiveRef.current)) {
+      const fade = isRippling ? Math.max(0, 1 - keyElapsed / 0.75) : 0;
+      for (let i = 0; i < 61; i++) {
+        const b = baseList[i];
+        const dist = Math.hypot(b.x, b.z * 1.4);
+        const wave = isRippling
+          ? Math.max(0, Math.sin(keyElapsed * 26 - dist * 28)) * 0.0042 * fade
+          : 0;
+        scratch.dummy.position.set(b.x, b.y - wave, b.z);
+        scratch.dummy.scale.set(b.sx, 1, 1);
+        scratch.dummy.updateMatrix();
+        keyMesh.setMatrixAt(i, scratch.dummy.matrix);
+      }
+      keyMesh.instanceMatrix.needsUpdate = true;
+      keyWasActiveRef.current = isRippling;
+    }
+
+    macroMatRefs.current.forEach((mat, idx) => {
+      if (!mat) return;
+      mat.emissiveIntensity = 1.05 + Math.sin(t * 2.2 - idx * 0.55) * 0.35;
+    });
+
+    // 4. Coffee Mug Rising Wispy Steam Sprites
+    steamMeshRefs.current.forEach((mesh, i) => {
+      const mat = steamMatRefs.current[i];
+      if (!mesh || !mat) return;
+      const phase = ((t * 0.24 + i / 6) % 1);
+      const y = 0.095 + phase * 0.2;
+      const swayX = Math.sin(t * 1.4 + i * 1.7) * (0.008 + phase * 0.014);
+      const swayZ = Math.cos(t * 1.1 + i * 2.1) * (0.006 + phase * 0.01);
+      const scale = 0.45 + phase * 0.95;
+      mesh.position.set(swayX, y, swayZ);
+      mesh.scale.setScalar(scale);
+      mesh.lookAt(state.camera.position);
+      mat.opacity = Math.sin(phase * Math.PI) * 0.22;
+    });
+
+    // 5. Levitating Hover-Reactive Station 4 Trophies
+    if (octaTrophyRef.current && octaMatRef.current) {
+      const hoverO = trophyHoverRef.current.octa;
+      trophySpinVelRef.current.octa = THREE.MathUtils.damp(
+        trophySpinVelRef.current.octa,
+        hoverO ? 2.9 : 0.65,
+        5.0,
+        delta
+      );
+      octaTrophyRef.current.rotation.y += trophySpinVelRef.current.octa * delta;
+      octaTrophyRef.current.position.y =
+        0.05 + Math.sin(t * 2.1) * 0.016 + (hoverO ? 0.015 : 0);
+      octaMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        octaMatRef.current.emissiveIntensity,
+        hoverO ? 2.1 : 1.28,
+        6.0,
+        delta
+      );
+    }
+    if (dodecTrophyRef.current && dodecMatRef.current) {
+      const hoverD = trophyHoverRef.current.dodec;
+      trophySpinVelRef.current.dodec = THREE.MathUtils.damp(
+        trophySpinVelRef.current.dodec,
+        hoverD ? 2.7 : 0.55,
+        5.0,
+        delta
+      );
+      dodecTrophyRef.current.rotation.y -= trophySpinVelRef.current.dodec * delta;
+      dodecTrophyRef.current.rotation.x = Math.sin(t * 1.4) * 0.14;
+      dodecTrophyRef.current.position.y = -0.4 + Math.cos(t * 1.9) * 0.015;
+      dodecMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        dodecMatRef.current.emissiveIntensity,
+        hoverD ? 2.0 : 1.2,
+        6.0,
+        delta
+      );
+    }
+
+    // 6. Station-Synced Dynamic Ambient Lighting Mood Crossfades
+    if (hemiLightRef.current) {
+      const midViolet = THREE.MathUtils.smoothstep(p, 0.52, 0.8);
+      const lateWarm = THREE.MathUtils.smoothstep(p, 0.85, 0.97);
+      scratch.scratchColor
+        .copy(scratch.skyCool)
+        .lerp(scratch.skyViolet, midViolet * 0.55)
+        .lerp(scratch.skyWarm, lateWarm * 0.65);
+      hemiLightRef.current.color.copy(scratch.scratchColor);
+    }
+    if (deskBackKeyRef.current) {
+      const midViolet = THREE.MathUtils.smoothstep(p, 0.54, 0.82);
+      const lateWarm = THREE.MathUtils.smoothstep(p, 0.86, 0.97);
+      scratch.scratchColor
+        .copy(scratch.backCyan)
+        .lerp(scratch.backViolet, midViolet)
+        .lerp(scratch.backWarm, lateWarm * 0.72);
+      deskBackKeyRef.current.color.copy(scratch.scratchColor);
     }
 
     if (dustPointsRef.current) {
@@ -355,8 +549,8 @@ export function RoomScene({
         />
       </Environment>
 
-      {/* Studio Lighting Rig — clear visibility, zero dark muddy zones */}
-      <hemisphereLight args={["#e0f2fe", "#1e2436", 0.7]} />
+      {/* Studio Lighting Rig — station-synced mood crossfades */}
+      <hemisphereLight ref={hemiLightRef} args={["#e0f2fe", "#1e2436", 0.7]} />
       <ambientLight intensity={0.5} color="#e2e8f0" />
 
       <primitive object={spotTarget} />
@@ -373,7 +567,7 @@ export function RoomScene({
 
       {/* Dedicated soft key lights aimed at corridor, desk, PC internals, laptop, and trophy shelf */}
       <pointLight position={[0, 2.45, 4.0]} intensity={5.2} distance={8} decay={1.9} color="#38bdf8" />
-      <pointLight position={[0.0, 1.85, -3.1]} intensity={4.4} distance={7.5} decay={1.9} color="#22d3ee" />
+      <pointLight ref={deskBackKeyRef} position={[0.0, 1.85, -3.1]} intensity={4.4} distance={7.5} decay={1.9} color="#22d3ee" />
       <pointLight position={[0.72, 1.92, -1.32]} intensity={2.9} distance={5.8} decay={1.9} color="#7dd3fc" />
       <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.2} distance={5.5} decay={1.9} color="#bae6fd" />
       <pointLight position={[2.6, 2.2, -1.35]} intensity={5.4} distance={6.8} decay={1.9} color="#a78bfa" />
@@ -669,9 +863,10 @@ export function RoomScene({
       <mesh position={[0, 0.014, 3.04]}>
         <boxGeometry args={[1.48, 0.015, 0.04]} />
         <meshStandardMaterial
+          ref={thresholdMatRef}
           color="#22d3ee"
           emissive="#22d3ee"
-          emissiveIntensity={1.7}
+          emissiveIntensity={1.5}
           toneMapped={false}
         />
       </mesh>
@@ -720,6 +915,17 @@ export function RoomScene({
             emissiveMap={assets.keypadTex}
             emissive="#ffffff"
             emissiveIntensity={0.95}
+          />
+        </mesh>
+        {/* Dynamic Access Status LED (Cyan Standby -> Emerald Granted) */}
+        <mesh position={[0.026, 0.046, 0.014]}>
+          <sphereGeometry args={[0.0045, 10, 10]} />
+          <meshStandardMaterial
+            ref={keypadLedMatRef}
+            color="#22d3ee"
+            emissive="#22d3ee"
+            emissiveIntensity={1.5}
+            toneMapped={false}
           />
         </mesh>
       </group>
@@ -795,10 +1001,13 @@ export function RoomScene({
           <cylinderGeometry args={[0.014, 0.014, 0.05, 16]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.2} metalness={0.92} />
         </mesh>
-        <mesh position={[1.21, 1.08, 0.11]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.14, 16]} />
-          <meshStandardMaterial color="#e2e8f0" roughness={0.18} metalness={0.94} />
-        </mesh>
+        {/* Pivoting Stainless Door Lever Handle */}
+        <group ref={doorHandlePivotRef} position={[1.27, 1.08, 0.11]}>
+          <mesh position={[-0.06, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.14, 16]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.18} metalness={0.94} />
+          </mesh>
+        </group>
       </group>
 
       {/* ==================== DETAILED DESK & ACCESSORIES ==================== */}
@@ -981,15 +1190,21 @@ export function RoomScene({
             <RoundedBox args={[0.172, 0.272, 0.01]} radius={0.004} smoothness={2} position={[0, 0, 0.103]}>
               <meshStandardMaterial color="#111622" roughness={0.65} metalness={0.28} />
             </RoundedBox>
-            {/* Conical Kevlar Woofer + Phase Plug + Hairline Anodized Trim Ring */}
-            <mesh position={[0, -0.022, 0.105]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.058, 0.032, 0.016, 28]} />
-              <meshStandardMaterial color="#090c14" roughness={0.58} metalness={0.25} />
-            </mesh>
-            <mesh position={[0, -0.022, 0.104]}>
-              <sphereGeometry args={[0.016, 16, 12]} />
-              <meshStandardMaterial color="#334155" roughness={0.25} metalness={0.85} />
-            </mesh>
+            {/* Conical Kevlar Woofer + Phase Plug (Sound-Reactive Piston) + Hairline Anodized Trim Ring */}
+            <group
+              ref={(el) => {
+                speakerWooferRefs.current[idx] = el;
+              }}
+            >
+              <mesh position={[0, -0.022, 0.105]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.058, 0.032, 0.016, 28]} />
+                <meshStandardMaterial color="#090c14" roughness={0.58} metalness={0.25} />
+              </mesh>
+              <mesh position={[0, -0.022, 0.104]}>
+                <sphereGeometry args={[0.016, 16, 12]} />
+                <meshStandardMaterial color="#334155" roughness={0.25} metalness={0.85} />
+              </mesh>
+            </group>
             <mesh position={[0, -0.022, 0.11]}>
               <torusGeometry args={[0.06, 0.0024, 10, 32]} />
               <meshStandardMaterial
@@ -1149,24 +1364,30 @@ export function RoomScene({
             />
           </RoundedBox>
           {[0, 1, 2].map((row) =>
-            [0, 1, 2, 3].map((col) => (
-              <mesh
-                key={`${row}-${col}`}
-                position={[-0.032 + col * 0.021, 0.014, -0.02 + row * 0.02]}
-              >
-                <boxGeometry args={[0.014, 0.006, 0.014]} />
-                <meshStandardMaterial
-                  color={(row + col) % 2 === 0 ? "#22d3ee" : "#a78bfa"}
-                  emissive={(row + col) % 2 === 0 ? "#22d3ee" : "#a78bfa"}
-                  emissiveIntensity={1.25}
-                  toneMapped={false}
-                />
-              </mesh>
-            ))
+            [0, 1, 2, 3].map((col) => {
+              const idx = row * 4 + col;
+              return (
+                <mesh
+                  key={`${row}-${col}`}
+                  position={[-0.032 + col * 0.021, 0.014, -0.02 + row * 0.02]}
+                >
+                  <boxGeometry args={[0.014, 0.006, 0.014]} />
+                  <meshStandardMaterial
+                    ref={(el) => {
+                      macroMatRefs.current[idx] = el;
+                    }}
+                    color={(row + col) % 2 === 0 ? "#22d3ee" : "#a78bfa"}
+                    emissive={(row + col) % 2 === 0 ? "#22d3ee" : "#a78bfa"}
+                    emissiveIntensity={1.25}
+                    toneMapped={false}
+                  />
+                </mesh>
+              );
+            })
           )}
         </group>
 
-        {/* Matte Ceramic Coffee Mug */}
+        {/* Matte Ceramic Coffee Mug + Rising Wispy Steam Sprites */}
         <group position={[-0.52, 0.785, -1.92]}>
           <mesh position={[0, 0.045, 0]}>
             <cylinderGeometry args={[0.038, 0.034, 0.09, 24]} />
@@ -1184,6 +1405,27 @@ export function RoomScene({
             <torusGeometry args={[0.022, 0.005, 8, 16, Math.PI]} />
             <meshStandardMaterial color="#1e2433" roughness={0.55} metalness={0.18} />
           </mesh>
+          {[0, 1, 2, 3, 4, 5].map((sIdx) => (
+            <mesh
+              key={sIdx}
+              ref={(el) => {
+                steamMeshRefs.current[sIdx] = el;
+              }}
+              position={[0, 0.1 + sIdx * 0.03, 0]}
+            >
+              <planeGeometry args={[0.048, 0.048]} />
+              <meshBasicMaterial
+                ref={(el) => {
+                  steamMatRefs.current[sIdx] = el;
+                }}
+                map={assets.steamTex}
+                transparent
+                opacity={0.14}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          ))}
         </group>
 
         {/* Studio Audio Interface / DAC (Right of Monitor) */}
@@ -1581,16 +1823,32 @@ export function RoomScene({
             <boxGeometry args={[0.16, 0.05, 0.16]} />
             <meshStandardMaterial color="#1e2638" roughness={0.25} metalness={0.9} />
           </mesh>
-          <mesh position={[0, 0.05, 0]} rotation={[0.2, 0.4, 0.1]}>
-            <octahedronGeometry args={[0.11, 0]} />
-            <meshStandardMaterial
-              color="#67e8f9"
-              emissive="#22d3ee"
-              emissiveIntensity={1.3}
-              roughness={0.12}
-              metalness={0.35}
-            />
-          </mesh>
+          <group
+            ref={octaTrophyRef}
+            position={[0, 0.05, 0]}
+            rotation={[0.2, 0.4, 0.1]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              trophyHoverRef.current.octa = true;
+              document.body.style.cursor = "pointer";
+            }}
+            onPointerOut={() => {
+              trophyHoverRef.current.octa = false;
+              document.body.style.cursor = "auto";
+            }}
+          >
+            <mesh>
+              <octahedronGeometry args={[0.11, 0]} />
+              <meshStandardMaterial
+                ref={octaMatRef}
+                color="#67e8f9"
+                emissive="#22d3ee"
+                emissiveIntensity={1.3}
+                roughness={0.12}
+                metalness={0.35}
+              />
+            </mesh>
+          </group>
         </group>
 
         <RoundedBox args={[2.38, 0.032, 0.3]} radius={0.008} smoothness={3} position={[0, -0.56, 0.16]}>
@@ -1638,9 +1896,23 @@ export function RoomScene({
           </group>
         ))}
 
-        <mesh position={[-0.92, -0.4, 0.16]} rotation={[0, 0.45, 0]}>
+        <mesh
+          ref={dodecTrophyRef}
+          position={[-0.92, -0.4, 0.16]}
+          rotation={[0, 0.45, 0]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            trophyHoverRef.current.dodec = true;
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={() => {
+            trophyHoverRef.current.dodec = false;
+            document.body.style.cursor = "auto";
+          }}
+        >
           <dodecahedronGeometry args={[0.11, 0]} />
           <meshStandardMaterial
+            ref={dodecMatRef}
             color="#c4b5fd"
             emissive="#8b5cf6"
             emissiveIntensity={1.2}

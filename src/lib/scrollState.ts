@@ -6,11 +6,20 @@ class ScrollControllerStore {
   public targetProgress = 0;
   public smoothProgress = 0;
   public velocity = 0;
+  public signedVelocity = 0;
   public pointerX = 0;
   public pointerY = 0;
   public pcModeLocked = false;
   public laptopModeLocked = false;
+  public isSoundActive = false;
+  public lastKeyPulseTime = -10;
   public lenis: Lenis | null = null;
+
+  public triggerKeyPulse(): void {
+    if (typeof performance !== "undefined") {
+      this.lastKeyPulseTime = performance.now() * 0.001;
+    }
+  }
 
   private listeners = new Set<ProgressListener>();
 
@@ -47,8 +56,10 @@ class ScrollControllerStore {
     this.targetProgress = 0;
     this.smoothProgress = 0;
     this.velocity = 0;
+    this.signedVelocity = 0;
     this.pcModeLocked = false;
     this.laptopModeLocked = false;
+    this.lastKeyPulseTime = -10;
     this.emit(0, 0);
   }
 }

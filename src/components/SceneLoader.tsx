@@ -187,6 +187,7 @@ export function SceneLoader() {
       if (!scrollStore.pcModeLocked && !scrollStore.laptopModeLocked) {
         scrollStore.targetProgress = progress;
         scrollStore.velocity = velocity;
+        scrollStore.signedVelocity = velocity;
       }
       ScrollTrigger.update();
     };

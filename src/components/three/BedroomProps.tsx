@@ -64,6 +64,11 @@ function createNightstandClockTexture(): THREE.CanvasTexture {
 
 export function BedroomProps() {
   const chairSwivelRef = useRef<THREE.Group>(null);
+  const turntablePlatterRef = useRef<THREE.Group>(null);
+  const tonearmRef = useRef<THREE.Group>(null);
+  const platterVelRef = useRef(0);
+  const bedHaloMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const floorLampMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const assets = useMemo(() => {
     const rugTex = createWovenRugTexture();
@@ -96,19 +101,49 @@ export function BedroomProps() {
     };
   }, [assets]);
 
-  // Grounded caster base; only the upper seat gently swivels on its cylinder along a continuous smooth curve
+  // Grounded caster base; upper seat swivels smoothly + audio-reactive vinyl turntable & sleep halo mood
   useFrame((_, rawDelta) => {
-    const swivel = chairSwivelRef.current;
-    if (!swivel) return;
     const delta = Math.min(rawDelta, 0.05);
     const p = scrollStore.smoothProgress;
-    const targetSwivel = -0.68 - Math.sin(p * Math.PI * 1.4) * 0.18;
-    swivel.rotation.y = THREE.MathUtils.damp(
-      swivel.rotation.y,
-      targetSwivel,
-      4.5,
+
+    const swivel = chairSwivelRef.current;
+    if (swivel) {
+      const targetSwivel = -0.68 - Math.sin(p * Math.PI * 1.4) * 0.18;
+      swivel.rotation.y = THREE.MathUtils.damp(
+        swivel.rotation.y,
+        targetSwivel,
+        4.5,
+        delta
+      );
+    }
+
+    const soundOn = scrollStore.isSoundActive;
+    platterVelRef.current = THREE.MathUtils.damp(
+      platterVelRef.current,
+      soundOn ? 1.85 : 0,
+      3.5,
       delta
     );
+    if (turntablePlatterRef.current && platterVelRef.current > 0.001) {
+      turntablePlatterRef.current.rotation.y -= platterVelRef.current * delta;
+    }
+    if (tonearmRef.current) {
+      tonearmRef.current.rotation.y = THREE.MathUtils.damp(
+        tonearmRef.current.rotation.y,
+        soundOn ? -0.36 : 0.08,
+        5.0,
+        delta
+      );
+    }
+
+    // Warm sleep-zone halo intensifies smoothly on Station 5 (Wide Bedroom view)
+    const wideWeight = THREE.MathUtils.smoothstep(p, 0.84, 0.96);
+    if (bedHaloMatRef.current) {
+      bedHaloMatRef.current.emissiveIntensity = 0.58 + wideWeight * 0.42;
+    }
+    if (floorLampMatRef.current) {
+      floorLampMatRef.current.emissiveIntensity = 1.15 + wideWeight * 0.4;
+    }
   });
 
   return (
@@ -190,6 +225,7 @@ export function BedroomProps() {
         <mesh position={[0.04, 0.056, 0]}>
           <boxGeometry args={[1.9, 0.008, 1.36]} />
           <meshStandardMaterial
+            ref={bedHaloMatRef}
             color="#fde68a"
             emissive="#f59e0b"
             emissiveIntensity={0.62}
@@ -473,7 +509,7 @@ export function BedroomProps() {
             />
           </RoundedBox>
         ))}
-        {/* Sleek Minimalist Turntable on Top */}
+        {/* Sleek Minimalist Audio-Reactive Vinyl Turntable on Top */}
         <RoundedBox args={[0.34, 0.032, 0.42]} radius={0.008} smoothness={3} position={[0, 0.74, 0]}>
           <meshStandardMaterial
             color="#cbd5e1"
@@ -483,10 +519,45 @@ export function BedroomProps() {
             metalness={0.78}
           />
         </RoundedBox>
-        <mesh position={[0, 0.762, -0.03]}>
-          <cylinderGeometry args={[0.135, 0.135, 0.01, 24]} />
-          <meshStandardMaterial color="#0f131d" roughness={0.4} metalness={0.5} />
-        </mesh>
+        <group ref={turntablePlatterRef} position={[0, 0.762, -0.03]}>
+          <mesh>
+            <cylinderGeometry args={[0.135, 0.135, 0.01, 28]} />
+            <meshStandardMaterial color="#0f131d" roughness={0.36} metalness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.006, 0]}>
+            <cylinderGeometry args={[0.042, 0.042, 0.003, 20]} />
+            <meshStandardMaterial
+              color="#22d3ee"
+              emissive="#22d3ee"
+              emissiveIntensity={0.65}
+              roughness={0.4}
+            />
+          </mesh>
+          <mesh position={[0, 0.011, 0]}>
+            <cylinderGeometry args={[0.005, 0.005, 0.012, 12]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.2} metalness={0.94} />
+          </mesh>
+          {/* Silver rotation strobe marker near rim */}
+          <mesh position={[0.11, 0.007, 0]}>
+            <boxGeometry args={[0.014, 0.004, 0.006]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.2} metalness={0.92} />
+          </mesh>
+        </group>
+        {/* Articulated Tonearm pivoting over groove when Sound is enabled */}
+        <group ref={tonearmRef} position={[0.125, 0.768, -0.155]} rotation={[0, 0.08, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.014, 0.016, 0.02, 14]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.25} metalness={0.92} />
+          </mesh>
+          <mesh position={[0, 0.008, 0.115]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.003, 0.003, 0.23, 10]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.22} metalness={0.92} />
+          </mesh>
+          <mesh position={[0, 0.004, 0.225]}>
+            <boxGeometry args={[0.016, 0.01, 0.026]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.3} metalness={0.85} />
+          </mesh>
+        </group>
       </group>
 
       {/* ==================== WALL SHELF ABOVE BED (BOOKS, LED CUBE, PLANT) ==================== */}
@@ -587,6 +658,7 @@ export function BedroomProps() {
         <mesh position={[0.012, 0.88, 0.012]}>
           <boxGeometry args={[0.012, 1.56, 0.012]} />
           <meshStandardMaterial
+            ref={floorLampMatRef}
             color="#fef3c7"
             emissive="#fbbf24"
             emissiveIntensity={1.25}

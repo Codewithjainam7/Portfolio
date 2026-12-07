@@ -17,6 +17,7 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 import { roomAudio } from "@/lib/audio";
+import { scrollStore } from "@/lib/scrollState";
 
 type AppId = "profile" | "terminal" | "games" | "snake" | "tictactoe";
 
@@ -236,7 +237,10 @@ function TerminalApp() {
         <input
           type="text"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            scrollStore.triggerKeyPulse();
+            setInput(e.target.value);
+          }}
           placeholder="Type 'help' or 'neofetch'..."
           className="w-full bg-transparent text-xs text-white outline-none placeholder:text-[#475569]"
         />
@@ -297,6 +301,7 @@ function NeonSnakeApp({ isFocused }: { isFocused: boolean }) {
   const changeDirection = useCallback((nx: number, ny: number) => {
     const cur = dirRef.current;
     if (cur.x + nx === 0 && cur.y + ny === 0) return;
+    scrollStore.triggerKeyPulse();
     pendingDirRef.current = { x: nx, y: ny };
   }, []);
 
@@ -822,12 +827,16 @@ export function WindowsDesktop({
         if (!isInteracting) onRequestInteract?.();
       }}
       style={{ width: DESKTOP_W, height: DESKTOP_H }}
-      className="relative overflow-hidden bg-[#070b14] text-[#f5f7fa] select-none"
+      className="os-wake-reveal relative overflow-hidden bg-[#070b14] text-[#f5f7fa] select-none"
     >
       {/* Windows 11 Bloom Dark Wallpaper */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_42%,rgba(37,99,235,0.48),transparent_58%),radial-gradient(ellipse_at_35%_62%,rgba(34,211,238,0.24),transparent_52%),radial-gradient(ellipse_at_72%_30%,rgba(139,92,246,0.30),transparent_50%),radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.18),transparent_38%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="os-scan-sweep pointer-events-none absolute inset-x-0 top-0 z-[250] h-24 bg-gradient-to-b from-transparent via-[#22d3ee]/16 to-transparent"
       />
 
       {/* Desktop Shortcuts */}

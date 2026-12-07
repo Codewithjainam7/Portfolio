@@ -498,3 +498,25 @@ export function createNightSkylineTexture(): THREE.CanvasTexture {
   tex.needsUpdate = true;
   return tex;
 }
+
+/**
+ * Soft radial wispy steam puff sprite texture for coffee mug steam animation
+ */
+export function createSteamPuffTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+    grad.addColorStop(0, "rgba(226, 232, 240, 0.55)");
+    grad.addColorStop(0.45, "rgba(203, 213, 225, 0.22)");
+    grad.addColorStop(1, "rgba(203, 213, 225, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
