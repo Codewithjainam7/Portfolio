@@ -18,9 +18,9 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   // Entering doorway threshold
   { progress: 0.16, position: [0.0, 1.46, 2.48], lookAt: [0.0, 1.36, -1.6] },
   // Station 1: Main Ultrawide Monitor (Center Desk — Windows 11 OS)
-  { progress: 0.25, position: [0.0, 1.33, -0.76], lookAt: [0.0, 1.31, -2.38] },
+  { progress: 0.25, position: [0.0, 1.34, -0.74], lookAt: [0.0, 1.32, -2.38] },
   // Sweep smoothly toward Right PC Tower
-  { progress: 0.36, position: [0.32, 1.26, -1.02], lookAt: [0.78, 1.2, -2.18] },
+  { progress: 0.36, position: [0.32, 1.26, -1.0], lookAt: [0.78, 1.2, -2.18] },
   // Station 2: Tempered-Glass PC Tower on Right (Zoom into GPU/AIO/Skills LCD)
   { progress: 0.45, position: [0.44, 1.12, -1.38], lookAt: [1.34, 1.09, -1.96] },
   // Glide cleanly across desk toward Left Open Laptop
@@ -31,35 +31,98 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   { progress: 0.76, position: [0.42, 1.56, -0.88], lookAt: [2.25, 1.76, -1.65] },
   // Station 4: Backlit Trophy Shelf & Experience Plaques (Right Wall)
   { progress: 0.84, position: [1.38, 1.92, -1.35], lookAt: [3.9, 1.96, -1.35] },
-  // Pull back into cinematic wide room framing (bed, chair, desk, PC)
-  { progress: 0.91, position: [2.15, 2.02, 0.65], lookAt: [0.85, 1.44, -1.45] },
-  // Station 5: Wide Bedroom Studio Reveal & Desk Terminal
-  { progress: 0.97, position: [2.45, 2.08, 2.42], lookAt: [-0.65, 1.12, -1.35] },
-  { progress: 1.0, position: [2.48, 2.1, 2.46], lookAt: [-0.68, 1.12, -1.38] },
+  // Smooth cinematic turn from right wall toward room overview
+  { progress: 0.91, position: [2.05, 1.98, 0.35], lookAt: [0.75, 1.38, -1.45] },
+  // Station 5: Wide Bedroom Studio Reveal (in front of door leaf so nightstand & bed are clear)
+  { progress: 0.97, position: [2.35, 2.04, 1.46], lookAt: [-0.85, 1.12, -1.42] },
+  { progress: 1.0, position: [2.38, 2.05, 1.48], lookAt: [-0.88, 1.12, -1.44] },
 ];
 
-function mapProgressToCurveU(progress: number): number {
-  const clamped = Math.max(0, Math.min(1, progress));
-  const lastIdx = RAIL_KEYFRAMES.length - 1;
-  for (let i = 0; i < lastIdx; i++) {
-    const a = RAIL_KEYFRAMES[i];
-    const b = RAIL_KEYFRAMES[i + 1];
-    if (clamped >= a.progress && clamped <= b.progress) {
-      const span = Math.max(0.0001, b.progress - a.progress);
-      const localT = (clamped - a.progress) / span;
-      return (i + localT) / lastIdx;
+/**
+ * Fritsch-Carlson monotone cubic Hermite spline mapping scroll progress [0..1]
+ * to CatmullRomCurve3 parameter u [0..1] with C1 velocity continuity across stations.
+ */
+function buildMonotoneMapper(nodes: KeyframeNode[]) {
+  const n = nodes.length;
+  const xs = nodes.map((k) => k.progress);
+  const ys = nodes.map((_, i) => i / (n - 1));
+  const dx: number[] = [];
+  const dy: number[] = [];
+  const secants: number[] = [];
+
+  for (let i = 0; i < n - 1; i++) {
+    const dxi = xs[i + 1] - xs[i];
+    const dyi = ys[i + 1] - ys[i];
+    dx.push(dxi);
+    dy.push(dyi);
+    secants.push(dyi / Math.max(dxi, 1e-5));
+  }
+
+  const tangents = new Array<number>(n).fill(0);
+  tangents[0] = secants[0];
+  tangents[n - 1] = secants[n - 2];
+
+  for (let i = 1; i < n - 1; i++) {
+    if (secants[i - 1] * secants[i] <= 0) {
+      tangents[i] = 0;
+    } else {
+      tangents[i] = (secants[i - 1] + secants[i]) * 0.5;
     }
   }
-  return 1;
+
+  // Enforce monotonicity limits
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(secants[i]) < 1e-6) {
+      tangents[i] = 0;
+      tangents[i + 1] = 0;
+    } else {
+      const a = tangents[i] / secants[i];
+      const b = tangents[i + 1] / secants[i];
+      const hypot = Math.hypot(a, b);
+      if (hypot > 3) {
+        const scale = 3 / hypot;
+        tangents[i] = scale * a * secants[i];
+        tangents[i + 1] = scale * b * secants[i];
+      }
+    }
+  }
+
+  return (progress: number): number => {
+    const x = Math.max(0, Math.min(1, progress));
+    for (let i = 0; i < n - 1; i++) {
+      if (x >= xs[i] && x <= xs[i + 1]) {
+        const h = dx[i];
+        const t = (x - xs[i]) / Math.max(h, 1e-5);
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const h00 = 2 * t3 - 3 * t2 + 1;
+        const h10 = t3 - 2 * t2 + t;
+        const h01 = -2 * t3 + 3 * t2;
+        const h11 = t3 - t2;
+        return Math.max(
+          0,
+          Math.min(
+            1,
+            h00 * ys[i] +
+              h10 * h * tangents[i] +
+              h01 * ys[i + 1] +
+              h11 * h * tangents[i + 1]
+          )
+        );
+      }
+    }
+    return 1;
+  };
 }
 
 export function CameraRig() {
-  const { posCurve, lookCurve } = useMemo(() => {
+  const { posCurve, lookCurve, mapProgress } = useMemo(() => {
     const posPoints = RAIL_KEYFRAMES.map((k) => new THREE.Vector3(...k.position));
     const lookPoints = RAIL_KEYFRAMES.map((k) => new THREE.Vector3(...k.lookAt));
     return {
       posCurve: new THREE.CatmullRomCurve3(posPoints, false, "centripetal", 0.5),
       lookCurve: new THREE.CatmullRomCurve3(lookPoints, false, "centripetal", 0.5),
+      mapProgress: buildMonotoneMapper(RAIL_KEYFRAMES),
     };
   }, []);
 
@@ -69,12 +132,15 @@ export function CameraRig() {
   const swayYRef = useRef(0);
   const pcBlendRef = useRef(0);
   const laptopBlendRef = useRef(0);
+  const initializedRef = useRef(false);
 
   const scratchRef = useRef({
-    pos: new THREE.Vector3(),
-    look: new THREE.Vector3(),
-    pcPos: new THREE.Vector3(0, 1.31, -0.8),
-    pcLook: new THREE.Vector3(0, 1.31, -2.38),
+    targetPos: new THREE.Vector3(),
+    targetLook: new THREE.Vector3(),
+    dampedPos: new THREE.Vector3(0, 1.52, 5.75),
+    dampedLook: new THREE.Vector3(0, 1.48, 2.8),
+    pcPos: new THREE.Vector3(0, 1.32, -0.8),
+    pcLook: new THREE.Vector3(0, 1.32, -2.38),
     laptopPos: new THREE.Vector3(-0.88, 1.07, -1.34),
     laptopLook: new THREE.Vector3(-1.21, 0.92, -1.89),
     forward: new THREE.Vector3(),
@@ -101,13 +167,13 @@ export function CameraRig() {
     pcBlendRef.current = THREE.MathUtils.damp(
       pcBlendRef.current,
       scrollStore.pcModeLocked ? 1 : 0,
-      7.5,
+      7.0,
       delta
     );
     laptopBlendRef.current = THREE.MathUtils.damp(
       laptopBlendRef.current,
       scrollStore.laptopModeLocked ? 1 : 0,
-      7.5,
+      7.0,
       delta
     );
 
@@ -116,7 +182,7 @@ export function CameraRig() {
       smoothProgressRef.current = THREE.MathUtils.damp(
         smoothProgressRef.current,
         scrollStore.targetProgress,
-        4.2,
+        3.8,
         delta
       );
     }
@@ -127,17 +193,17 @@ export function CameraRig() {
     dampedVelRef.current = THREE.MathUtils.damp(
       dampedVelRef.current,
       velMag,
-      5.5,
+      5.0,
       delta
     );
 
     scrollStore.emit(smoothProgressRef.current, dampedVelRef.current);
 
-    const curveU = mapProgressToCurveU(smoothProgressRef.current);
-    posCurve.getPoint(curveU, scratch.pos);
-    lookCurve.getPoint(curveU, scratch.look);
+    const curveU = mapProgress(smoothProgressRef.current);
+    posCurve.getPoint(curveU, scratch.targetPos);
+    lookCurve.getPoint(curveU, scratch.targetLook);
 
-    scratch.forward.subVectors(scratch.look, scratch.pos).normalize();
+    scratch.forward.subVectors(scratch.targetLook, scratch.targetPos).normalize();
     scratch.right.crossVectors(scratch.forward, scratch.up).normalize();
 
     const aspect = size.width / Math.max(size.height, 1);
@@ -150,7 +216,7 @@ export function CameraRig() {
         0.26
       );
       const backoff = insideRoom * (1 - aspect) * 0.55;
-      scratch.pos.addScaledVector(scratch.forward, -backoff);
+      scratch.targetPos.addScaledVector(scratch.forward, -backoff);
     }
 
     const lockAmount = Math.max(pcBlendRef.current, laptopBlendRef.current);
@@ -158,36 +224,81 @@ export function CameraRig() {
       (1 - lockAmount) * (1 - Math.min(dampedVelRef.current / 2.4, 0.65));
     swayXRef.current = THREE.MathUtils.damp(
       swayXRef.current,
-      scrollStore.pointerX * 0.045 * idleFactor,
-      3.8,
+      scrollStore.pointerX * 0.042 * idleFactor,
+      3.4,
       delta
     );
     swayYRef.current = THREE.MathUtils.damp(
       swayYRef.current,
-      scrollStore.pointerY * 0.028 * idleFactor,
-      3.8,
+      scrollStore.pointerY * 0.026 * idleFactor,
+      3.4,
       delta
     );
 
-    scratch.pos.addScaledVector(scratch.right, swayXRef.current * 0.55);
-    scratch.pos.y += swayYRef.current * 0.45;
-    scratch.look.addScaledVector(scratch.right, swayXRef.current);
-    scratch.look.y += swayYRef.current * 0.75;
+    scratch.targetPos.addScaledVector(scratch.right, swayXRef.current * 0.55);
+    scratch.targetPos.y += swayYRef.current * 0.45;
+    scratch.targetLook.addScaledVector(scratch.right, swayXRef.current);
+    scratch.targetLook.y += swayYRef.current * 0.75;
 
     if (pcBlendRef.current > 0.001) {
       const pcZ = isPortrait ? -0.46 : -0.8;
-      scratch.pcPos.set(0, 1.31, pcZ);
-      scratch.pos.lerp(scratch.pcPos, pcBlendRef.current);
-      scratch.look.lerp(scratch.pcLook, pcBlendRef.current);
+      scratch.pcPos.set(0, 1.32, pcZ);
+      scratch.targetPos.lerp(scratch.pcPos, pcBlendRef.current);
+      scratch.targetLook.lerp(scratch.pcLook, pcBlendRef.current);
     }
 
     if (laptopBlendRef.current > 0.001) {
-      scratch.pos.lerp(scratch.laptopPos, laptopBlendRef.current);
-      scratch.look.lerp(scratch.laptopLook, laptopBlendRef.current);
+      scratch.targetPos.lerp(scratch.laptopPos, laptopBlendRef.current);
+      scratch.targetLook.lerp(scratch.laptopLook, laptopBlendRef.current);
     }
 
-    camera.position.copy(scratch.pos);
-    camera.lookAt(scratch.look);
+    // Secondary steadicam damping eliminates any discrete wheel-step micro-jitter
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      scratch.dampedPos.copy(scratch.targetPos);
+      scratch.dampedLook.copy(scratch.targetLook);
+    } else {
+      const smoothLambda = 9.5;
+      scratch.dampedPos.x = THREE.MathUtils.damp(
+        scratch.dampedPos.x,
+        scratch.targetPos.x,
+        smoothLambda,
+        delta
+      );
+      scratch.dampedPos.y = THREE.MathUtils.damp(
+        scratch.dampedPos.y,
+        scratch.targetPos.y,
+        smoothLambda,
+        delta
+      );
+      scratch.dampedPos.z = THREE.MathUtils.damp(
+        scratch.dampedPos.z,
+        scratch.targetPos.z,
+        smoothLambda,
+        delta
+      );
+      scratch.dampedLook.x = THREE.MathUtils.damp(
+        scratch.dampedLook.x,
+        scratch.targetLook.x,
+        smoothLambda,
+        delta
+      );
+      scratch.dampedLook.y = THREE.MathUtils.damp(
+        scratch.dampedLook.y,
+        scratch.targetLook.y,
+        smoothLambda,
+        delta
+      );
+      scratch.dampedLook.z = THREE.MathUtils.damp(
+        scratch.dampedLook.z,
+        scratch.targetLook.z,
+        smoothLambda,
+        delta
+      );
+    }
+
+    camera.position.copy(scratch.dampedPos);
+    camera.lookAt(scratch.dampedLook);
 
     if (camera instanceof THREE.PerspectiveCamera) {
       const wideShotWeight = THREE.MathUtils.smoothstep(
@@ -199,16 +310,16 @@ export function CameraRig() {
         (aspect < 1.38
           ? THREE.MathUtils.clamp(45 + (1.38 - aspect) * 20, 45, 64)
           : 45) +
-        wideShotWeight * 10;
+        wideShotWeight * 12;
       const targetBase = THREE.MathUtils.lerp(
         baseFov,
         isPortrait ? 58 : 45,
         lockAmount
       );
-      const velocityBoost = Math.min(dampedVelRef.current * 1.4, 4.0);
+      const velocityBoost = Math.min(dampedVelRef.current * 1.35, 3.8);
       const targetFov = targetBase + velocityBoost;
       if (Math.abs(camera.fov - targetFov) > 0.02) {
-        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 7, delta);
+        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 6.0, delta);
         camera.updateProjectionMatrix();
       }
     }

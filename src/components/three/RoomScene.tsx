@@ -274,7 +274,7 @@ export function RoomScene({
       doorHingeRef.current.rotation.y = THREE.MathUtils.damp(
         doorHingeRef.current.rotation.y,
         targetRot,
-        7.5,
+        5.2,
         delta
       );
     }
@@ -388,6 +388,37 @@ export function RoomScene({
           emissiveIntensity={1.2}
           toneMapped={false}
         />
+      </mesh>
+
+      {/* Suspended Acoustic Ceiling Cloud Baffle over Desk */}
+      <group position={[0, 3.48, -1.65]}>
+        <mesh>
+          <boxGeometry args={[3.8, 0.05, 1.85]} />
+          <meshStandardMaterial color="#151924" roughness={0.78} metalness={0.22} />
+        </mesh>
+        <mesh position={[0, 0.028, 0]}>
+          <boxGeometry args={[3.84, 0.012, 1.89]} />
+          <meshStandardMaterial
+            color="#22d3ee"
+            emissive="#22d3ee"
+            emissiveIntensity={0.85}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Gunmetal Architectural Baseboards */}
+      <mesh position={[0, 0.045, -3.77]}>
+        <boxGeometry args={[8.1, 0.09, 0.03]} />
+        <meshStandardMaterial color="#181d2a" roughness={0.48} metalness={0.55} />
+      </mesh>
+      <mesh position={[-4.01, 0.045, -0.4]}>
+        <boxGeometry args={[0.03, 0.09, 6.8]} />
+        <meshStandardMaterial color="#181d2a" roughness={0.48} metalness={0.55} />
+      </mesh>
+      <mesh position={[4.01, 0.045, -0.4]}>
+        <boxGeometry args={[0.03, 0.09, 6.8]} />
+        <meshStandardMaterial color="#181d2a" roughness={0.48} metalness={0.55} />
       </mesh>
 
       {/* Matte Charcoal Walls (#12141c) */}
@@ -545,6 +576,26 @@ export function RoomScene({
           toneMapped={false}
         />
       </mesh>
+      {/* Overhead Door Closer & Corridor Smart Keypad */}
+      <mesh position={[-0.32, 2.42, 2.91]}>
+        <boxGeometry args={[0.32, 0.055, 0.06]} />
+        <meshStandardMaterial color="#334155" roughness={0.3} metalness={0.85} />
+      </mesh>
+      <group position={[0.98, 1.36, 3.11]}>
+        <mesh>
+          <boxGeometry args={[0.09, 0.14, 0.024]} />
+          <meshStandardMaterial color="#161b28" roughness={0.32} metalness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.02, 0.014]}>
+          <planeGeometry args={[0.06, 0.06]} />
+          <meshStandardMaterial
+            color="#22d3ee"
+            emissive="#22d3ee"
+            emissiveIntensity={1.4}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
 
       {/* Pivoting Door Assembly */}
       <group ref={doorHingeRef} position={[-0.73, 0, 3.0]}>
@@ -767,10 +818,106 @@ export function RoomScene({
             />
           </mesh>
         </group>
+
+        {/* Dual-Tier Desk Monitor Riser Shelf + Under-Shelf Warm Glow */}
+        <group position={[0, 0.845, -2.35]}>
+          <mesh>
+            <boxGeometry args={[1.24, 0.024, 0.24]} />
+            <meshStandardMaterial color="#202636" roughness={0.48} metalness={0.32} />
+          </mesh>
+          {[-0.56, 0.56].map((rx) => (
+            <mesh key={rx} position={[rx, -0.03, 0]}>
+              <boxGeometry args={[0.03, 0.06, 0.2]} />
+              <meshStandardMaterial color="#171d2a" roughness={0.35} metalness={0.82} />
+            </mesh>
+          ))}
+          <mesh position={[0, -0.014, 0.08]}>
+            <boxGeometry args={[1.1, 0.008, 0.014]} />
+            <meshStandardMaterial
+              color="#fde68a"
+              emissive="#f59e0b"
+              emissiveIntensity={1.2}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+
+        {/* Glowing 3x4 Macro Pad / Stream Deck (Left of Keyboard) */}
+        <group position={[-0.34, 0.805, -1.84]} rotation={[0.34, 0.14, 0]}>
+          <mesh>
+            <boxGeometry args={[0.11, 0.024, 0.082]} />
+            <meshStandardMaterial color="#171d2b" roughness={0.35} metalness={0.78} />
+          </mesh>
+          {[0, 1, 2].map((row) =>
+            [0, 1, 2, 3].map((col) => (
+              <mesh
+                key={`${row}-${col}`}
+                position={[-0.032 + col * 0.021, 0.014, -0.02 + row * 0.02]}
+              >
+                <boxGeometry args={[0.014, 0.006, 0.014]} />
+                <meshStandardMaterial
+                  color={(row + col) % 2 === 0 ? "#22d3ee" : "#a78bfa"}
+                  emissive={(row + col) % 2 === 0 ? "#22d3ee" : "#a78bfa"}
+                  emissiveIntensity={1.25}
+                  toneMapped={false}
+                />
+              </mesh>
+            ))
+          )}
+        </group>
+
+        {/* Matte Ceramic Coffee Mug */}
+        <group position={[-0.52, 0.785, -1.92]}>
+          <mesh position={[0, 0.045, 0]}>
+            <cylinderGeometry args={[0.038, 0.034, 0.09, 20]} />
+            <meshStandardMaterial color="#1e2433" roughness={0.55} metalness={0.18} />
+          </mesh>
+          <mesh position={[0, 0.086, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.032, 18]} />
+            <meshStandardMaterial color="#3b2314" roughness={0.25} metalness={0.1} />
+          </mesh>
+          <mesh position={[0.04, 0.046, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <torusGeometry args={[0.022, 0.005, 8, 16, Math.PI]} />
+            <meshStandardMaterial color="#1e2433" roughness={0.55} metalness={0.18} />
+          </mesh>
+        </group>
+
+        {/* Studio Audio Interface / DAC (Under Right Speaker) */}
+        <group position={[0.56, 0.81, -2.26]} rotation={[0, -0.18, 0]}>
+          <mesh>
+            <boxGeometry args={[0.17, 0.044, 0.11]} />
+            <meshStandardMaterial color="#1b2232" roughness={0.3} metalness={0.86} />
+          </mesh>
+          <mesh position={[0.04, 0.005, 0.058]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.015, 0.015, 0.016, 16]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.2} metalness={0.92} />
+          </mesh>
+          <mesh position={[-0.035, 0.006, 0.056]}>
+            <boxGeometry args={[0.055, 0.008, 0.004]} />
+            <meshStandardMaterial
+              color="#22d3ee"
+              emissive="#22d3ee"
+              emissiveIntensity={1.35}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+
+        {/* Mini Desk Succulent (Left of Riser) */}
+        <group position={[-0.72, 0.785, -2.28]}>
+          <mesh position={[0, 0.032, 0]}>
+            <cylinderGeometry args={[0.038, 0.03, 0.064, 16]} />
+            <meshStandardMaterial color="#273043" roughness={0.7} metalness={0.15} />
+          </mesh>
+          <mesh position={[0, 0.075, 0]}>
+            <dodecahedronGeometry args={[0.034, 0]} />
+            <meshStandardMaterial color="#15803d" roughness={0.65} metalness={0.05} />
+          </mesh>
+        </group>
       </group>
 
       {/* ==================== STATION 1: ULTRAWIDE MONITOR + WINDOWS 11 OS ==================== */}
-      <group position={[0, 1.31, -2.38]}>
+      <group position={[0, 1.32, -2.38]}>
         {/* Aluminum Monitor Chassis Frame */}
         <mesh position={[0, 0, -0.02]}>
           <boxGeometry args={[1.63, 0.625, 0.026]} />
@@ -823,13 +970,13 @@ export function RoomScene({
           doorMeshRef={doorSlabRef}
         />
 
-        {/* Monitor Stand */}
-        <mesh position={[0, -0.34, -0.06]}>
-          <cylinderGeometry args={[0.034, 0.044, 0.44, 16]} />
+        {/* Monitor Stand resting cleanly on Desk Riser */}
+        <mesh position={[0, -0.32, -0.06]}>
+          <cylinderGeometry args={[0.034, 0.044, 0.34, 16]} />
           <meshStandardMaterial color="#1c2230" roughness={0.32} metalness={0.86} />
         </mesh>
-        <mesh position={[0, -0.52, 0.02]}>
-          <boxGeometry args={[0.34, 0.022, 0.24]} />
+        <mesh position={[0, -0.46, 0.02]}>
+          <boxGeometry args={[0.34, 0.022, 0.2]} />
           <meshStandardMaterial color="#181e2b" roughness={0.3} metalness={0.88} />
         </mesh>
       </group>
