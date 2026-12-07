@@ -126,12 +126,12 @@ export function BedroomProps() {
       </mesh>
 
       {/* Contact Shadows for Floor Furniture */}
-      <mesh position={[-3.02, 0.011, 0.02]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[-2.96, 0.011, 0.35]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.55, 1.92]} />
         <meshBasicMaterial
           map={assets.shadowTex}
           transparent
-          opacity={0.78}
+          opacity={0.82}
           depthWrite={false}
         />
       </mesh>
@@ -172,8 +172,8 @@ export function BedroomProps() {
         />
       </mesh>
       <mesh position={[-0.65, 0.006, -0.75]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[6.18, 3.98]} />
-        <meshStandardMaterial color="#252c3f" roughness={0.9} metalness={0.08} />
+        <planeGeometry args={[6.22, 4.02]} />
+        <meshStandardMaterial color="#10141f" roughness={0.96} metalness={0.04} />
       </mesh>
 
       {/* ==================== PLATFORM BED & TUFTED BACKLIT HEADBOARD ==================== */}
@@ -185,6 +185,17 @@ export function BedroomProps() {
           decay={1.8}
           color="#fde68a"
         />
+
+        {/* Under-Bed Floating Amber Perimeter Halo */}
+        <mesh position={[0.04, 0.056, 0]}>
+          <boxGeometry args={[1.9, 0.008, 1.36]} />
+          <meshStandardMaterial
+            color="#fde68a"
+            emissive="#f59e0b"
+            emissiveIntensity={0.62}
+            toneMapped={false}
+          />
+        </mesh>
 
         {/* Platform Frame */}
         <RoundedBox args={[2.04, 0.16, 1.48]} radius={0.025} smoothness={4} position={[0, 0.14, 0]}>
@@ -790,8 +801,8 @@ export function BedroomProps() {
               metalness={0.1}
             />
           </RoundedBox>
-          <mesh position={[0, 0.435, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.032, 0.032, 0.47, 16, 1, false, 0, Math.PI]} />
+          <mesh position={[0, 0.436, 0.215]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.028, 0.028, 0.45, 16]} />
             <meshStandardMaterial
               color="#ffffff"
               map={assets.fabricMaps.map}

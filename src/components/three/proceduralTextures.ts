@@ -426,15 +426,35 @@ export function createExperiencePlaqueTexture(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, 640);
 
-  ctx.strokeStyle = `${accent}99`;
-  ctx.lineWidth = 4;
-  drawRoundedRect(ctx, 24, 24, 976, 592, 24);
+  ctx.strokeStyle = `${accent}70`;
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, 24, 24, 976, 592, 20);
   ctx.stroke();
 
-  // Period + metric badge
+  // Editorial corner calibration ticks
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  [
+    [40, 56, 40, 40, 56, 40],
+    [984, 56, 984, 40, 968, 40],
+    [40, 584, 40, 600, 56, 600],
+    [984, 584, 984, 600, 968, 600],
+  ].forEach(([x1, y1, x2, y2, x3, y3]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.stroke();
+  });
+
+  // Kind + Period header
   ctx.fillStyle = accent;
-  ctx.font = "600 28px system-ui, -apple-system, sans-serif";
-  ctx.fillText(item.period, 64, 96);
+  ctx.font = "600 22px monospace";
+  ctx.fillText(
+    `${item.type === "award" ? "RECOGNITION" : "MILESTONE"} // ${item.period}`,
+    64,
+    94
+  );
 
   if (item.metric) {
     ctx.font = "600 24px monospace";
@@ -480,32 +500,32 @@ export function createTerminalContactTexture(
   const ctx = canvas.getContext("2d");
   if (!ctx) return finalizeTexture(canvas);
 
-  ctx.fillStyle = "#0b101b";
+  ctx.fillStyle = "#080c15";
   ctx.fillRect(0, 0, 1024, 256);
 
-  ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
-  ctx.lineWidth = 4;
-  drawRoundedRect(ctx, 12, 12, 1000, 232, 24);
+  ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, 14, 14, 996, 228, 22);
   ctx.stroke();
 
   ctx.fillStyle = "#22d3ee";
   ctx.beginPath();
-  ctx.arc(64, 82, 10, 0, Math.PI * 2);
+  ctx.arc(64, 82, 9, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText(availability, 92, 90);
+  ctx.font = "600 21px monospace";
+  ctx.fillText(availability.toUpperCase(), 90, 90);
 
   ctx.fillStyle = "#f8fafc";
-  ctx.font = "700 48px system-ui, -apple-system, sans-serif";
+  ctx.font = "700 46px system-ui, -apple-system, sans-serif";
   ctx.fillText(email, 64, 174);
 
   return finalizeTexture(canvas);
 }
 
 /**
- * Framed Minimalist Wall Art on Left Wall (512 x 768)
+ * Framed Exhibition Wall Art on Left Wall (512 x 768)
  */
 export function createWallArtTexture(variant: 0 | 1): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -514,42 +534,90 @@ export function createWallArtTexture(variant: 0 | 1): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
   if (!ctx) return finalizeTexture(canvas);
 
-  ctx.fillStyle = "#10141f";
+  const bg = ctx.createLinearGradient(0, 0, 0, 768);
+  bg.addColorStop(0, "#090d16");
+  bg.addColorStop(1, "#121726");
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 768);
 
+  const accent = variant === 0 ? "#22d3ee" : "#a78bfa";
   const grad = ctx.createRadialGradient(
     256,
-    variant === 0 ? 320 : 420,
+    variant === 0 ? 330 : 350,
     18,
     256,
-    384,
-    280
+    360,
+    260
   );
   grad.addColorStop(
     0,
-    variant === 0 ? "rgba(34,211,238,0.28)" : "rgba(139,92,246,0.28)"
+    variant === 0 ? "rgba(34,211,238,0.22)" : "rgba(139,92,246,0.24)"
   );
-  grad.addColorStop(1, "rgba(16,20,31,0)");
+  grad.addColorStop(1, "rgba(12,16,26,0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 768);
 
-  ctx.strokeStyle = variant === 0 ? "#22d3ee" : "#a78bfa";
-  ctx.lineWidth = 2.5;
+  // Subtle architectural drafting grid
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.07)";
+  ctx.lineWidth = 1;
+  for (let gx = 48; gx < 512; gx += 48) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 48);
+    ctx.lineTo(gx, 660);
+    ctx.stroke();
+  }
+  for (let gy = 48; gy < 680; gy += 48) {
+    ctx.beginPath();
+    ctx.moveTo(48, gy);
+    ctx.lineTo(464, gy);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = accent;
 
   if (variant === 0) {
-    for (let r = 60; r <= 200; r += 35) {
-      ctx.globalAlpha = 0.85 - (r - 60) / 220;
+    // Harmonic shader-field wave rings + meridional ticks
+    for (let r = 46; r <= 186; r += 28) {
+      ctx.globalAlpha = 0.88 - (r - 46) / 210;
+      ctx.lineWidth = r === 102 ? 2.5 : 1.5;
       ctx.beginPath();
-      ctx.arc(256, 384, r, 0, Math.PI * 2);
+      ctx.arc(256, 344, r, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(56, 344);
+    ctx.lineTo(456, 344);
+    ctx.moveTo(256, 130);
+    ctx.lineTo(256, 560);
+    ctx.stroke();
   } else {
-    for (let i = 0; i < 6; i++) {
-      ctx.globalAlpha = 0.8 - i * 0.1;
-      ctx.strokeRect(106 + i * 20, 184 + i * 28, 300 - i * 40, 400 - i * 56);
+    // Architectural stepped raymarch prism monoliths
+    for (let i = 0; i < 8; i++) {
+      ctx.globalAlpha = 0.85 - i * 0.085;
+      ctx.lineWidth = i === 0 ? 2.4 : 1.4;
+      ctx.strokeRect(92 + i * 16, 148 + i * 24, 328 - i * 32, 392 - i * 48);
     }
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(92, 148);
+    ctx.lineTo(204, 316);
+    ctx.moveTo(420, 148);
+    ctx.lineTo(308, 316);
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
+
+  // Exhibition gallery metadata footer
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.fillRect(48, 646, 416, 1.5);
+  ctx.fillStyle = accent;
+  ctx.font = "600 15px monospace";
+  ctx.fillText(variant === 0 ? "FIG. 01 // WAVEFORM TOPOLOGY" : "FIG. 02 // MONOLITH PRISM", 48, 678);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "400 14px monospace";
+  ctx.fillText("DEVON KAEL STUDIO ARCHIVE", 48, 704);
 
   return finalizeTexture(canvas);
 }

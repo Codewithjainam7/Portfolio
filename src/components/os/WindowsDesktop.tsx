@@ -867,12 +867,12 @@ export function WindowsDesktop({
               height: isMax ? DESKTOP_H - TASKBAR_H : win.height,
               zIndex: win.zIndex,
             }}
-            className={`absolute flex flex-col overflow-hidden border bg-[#0d121d]/96 shadow-[0_18px_42px_rgba(0,0,0,0.7)] ${
+            className={`absolute flex flex-col overflow-hidden border bg-[#0b101b]/90 shadow-[0_18px_42px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md ${
               isMax ? "rounded-none" : "rounded-xl"
             } ${
               focusedId === win.id
-                ? "border-[#38bdf8]/55"
-                : "border-white/15"
+                ? "border-[#38bdf8]/50"
+                : "border-white/12"
             }`}
           >
             {/* Title Bar */}
@@ -1082,7 +1082,7 @@ export function WindowsDesktop({
       <div
         style={{ height: TASKBAR_H, zIndex: 95 }}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/12 bg-[#0b101b]/95 px-3"
+        className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/10 bg-[#080c15]/88 px-3 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
       >
         <div className="w-28 text-[11px] font-medium text-[#94a3b8]">
           {isInteracting ? "OS Active" : "Click to interact"}

@@ -63,7 +63,7 @@ export function LaptopProjectsOs({
       />
 
       {/* Focused Projects Explorer Window */}
-      <div className="relative z-10 m-2.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#38bdf8]/40 bg-[#0c111d]/96 shadow-[0_14px_34px_rgba(0,0,0,0.72)]">
+      <div className="relative z-10 m-2.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#38bdf8]/35 bg-[#0a0f1a]/92 shadow-[0_14px_34px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md">
         {/* Window Title Bar */}
         <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/10 bg-white/[0.04] px-3">
           <div className="flex items-center gap-2">

@@ -509,6 +509,30 @@ export function RoomScene({
         <meshStandardMaterial color="#12141c" roughness={0.85} metalness={0.1} />
       </mesh>
 
+      {/* Left Wall Architectural Brushed-Metal Gallery Bays & Horizontal Dado Reveal */}
+      {[-3.15, -2.56, -1.7, -0.84, 0.05].map((mz) => (
+        <mesh key={mz} position={[-4.01, 1.8, mz]}>
+          <boxGeometry args={[0.022, 3.52, 0.028]} />
+          <meshStandardMaterial
+            color="#cbd5e1"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.5}
+            metalness={0.82}
+          />
+        </mesh>
+      ))}
+      <mesh position={[-4.01, 1.08, -1.55]}>
+        <boxGeometry args={[0.024, 0.024, 3.24]} />
+        <meshStandardMaterial
+          color="#cbd5e1"
+          map={assets.metalMaps.map}
+          roughnessMap={assets.metalMaps.roughnessMap}
+          roughness={0.5}
+          metalness={0.82}
+        />
+      </mesh>
+
       {/* 3D Acoustic Smoked-Walnut Vertical Slats Behind Desk (Instanced) */}
       <instancedMesh ref={slatsRef} args={[undefined, undefined, 44]}>
         <boxGeometry args={[0.095, 3.45, 0.075]} />
@@ -871,6 +895,34 @@ export function RoomScene({
             <meshStandardMaterial roughness={0.55} metalness={0.15} />
           </instancedMesh>
         </group>
+
+        {/* Smoked Walnut Mechanical Keyboard Wrist Rest */}
+        <RoundedBox
+          args={[0.37, 0.015, 0.072]}
+          radius={0.004}
+          smoothness={3}
+          position={[-0.02, 0.793, -1.734]}
+          rotation={[0.04, 0, 0]}
+        >
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.004}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.78}
+            metalness={0.16}
+          />
+        </RoundedBox>
+
+        {/* Under-Desk Steel Cable Raceway & Power Spine */}
+        <RoundedBox args={[2.3, 0.06, 0.08]} radius={0.008} smoothness={2} position={[0, 0.67, -2.38]}>
+          <meshStandardMaterial color="#111520" roughness={0.55} metalness={0.72} />
+        </RoundedBox>
+        <mesh position={[1.62, 0.36, -2.35]}>
+          <cylinderGeometry args={[0.016, 0.016, 0.7, 12]} />
+          <meshStandardMaterial color="#181f2c" roughness={0.65} metalness={0.35} />
+        </mesh>
 
         {/* Coiled Aviator Cable */}
         <mesh geometry={assets.cableGeo}>

@@ -274,12 +274,12 @@ export function PcTower({
         />
       </mesh>
 
-      {/* Internal studio illumination (positioned above eye-line to avoid tempered-glass glare orbs) */}
+      {/* Internal studio illumination (soft top-front fill prevents specular orbs on matte PCB & glass) */}
       <pointLight
-        position={[-0.08, 0.2, -0.02]}
-        intensity={1.65}
+        position={[-0.04, 0.24, 0.16]}
+        intensity={0.85}
         distance={2.6}
-        decay={1.4}
+        decay={1}
         color="#e0f2fe"
       />
       <mesh position={[-0.125, 0.28, 0]}>
@@ -439,8 +439,8 @@ export function PcTower({
         <planeGeometry args={[0.3, 0.36]} />
         <meshStandardMaterial
           map={staticAssets.pcbTex}
-          roughness={0.48}
-          metalness={0.42}
+          roughness={0.82}
+          metalness={0.15}
         />
       </mesh>
       {/* Thick PCB backing */}
@@ -695,10 +695,10 @@ export function PcTower({
         <boxGeometry args={[0.008, 0.56, 0.5]} />
         <meshStandardMaterial
           color="#cbd5e1"
-          roughness={0.18}
-          metalness={0.42}
+          roughness={0.28}
+          metalness={0.18}
           transparent
-          opacity={0.12}
+          opacity={0.1}
         />
       </mesh>
       <mesh position={[-0.149, 0.282, 0]}>
@@ -715,10 +715,10 @@ export function PcTower({
         <boxGeometry args={[0.285, 0.56, 0.008]} />
         <meshStandardMaterial
           color="#cbd5e1"
-          roughness={0.18}
-          metalness={0.42}
+          roughness={0.28}
+          metalness={0.18}
           transparent
-          opacity={0.12}
+          opacity={0.1}
         />
       </mesh>
     </group>
