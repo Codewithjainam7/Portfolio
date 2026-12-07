@@ -12,6 +12,7 @@ import { PcTower } from "./PcTower";
 import {
   createBrushedMetalMaps,
   createContactShadowTexture,
+  createDoorKeypadTexture,
   createSlateTileMaps,
   createSmokedWalnutMaps,
 } from "./pbrMaterials";
@@ -144,6 +145,7 @@ export function RoomScene({
     const metalMaps = createBrushedMetalMaps(2, 2);
     const slateMaps = createSlateTileMaps(8, 8);
     const shadowTex = createContactShadowTexture();
+    const keypadTex = createDoorKeypadTexture();
 
     const particleCount = 90;
     const particlePositions = new Float32Array(particleCount * 3);
@@ -181,6 +183,7 @@ export function RoomScene({
       metalMaps,
       slateMaps,
       shadowTex,
+      keypadTex,
     };
   }, []);
 
@@ -219,6 +222,7 @@ export function RoomScene({
       assets.metalMaps.dispose();
       assets.slateMaps.dispose();
       assets.shadowTex.dispose();
+      assets.keypadTex.dispose();
     };
   }, [assets]);
 
@@ -368,11 +372,11 @@ export function RoomScene({
       />
 
       {/* Dedicated soft key lights aimed at corridor, desk, PC internals, laptop, and trophy shelf */}
-      <pointLight position={[0, 2.45, 4.0]} intensity={5.6} distance={8} decay={1.9} color="#38bdf8" />
-      <pointLight position={[0.0, 1.85, -3.1]} intensity={4.8} distance={7.5} decay={1.9} color="#22d3ee" />
-      <pointLight position={[1.25, 1.25, -1.55]} intensity={4.6} distance={5.5} decay={1.9} color="#7dd3fc" />
-      <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.4} distance={5.5} decay={1.9} color="#bae6fd" />
-      <pointLight position={[2.6, 2.2, -1.35]} intensity={5.8} distance={6.8} decay={1.9} color="#a78bfa" />
+      <pointLight position={[0, 2.45, 4.0]} intensity={5.2} distance={8} decay={1.9} color="#38bdf8" />
+      <pointLight position={[0.0, 1.85, -3.1]} intensity={4.4} distance={7.5} decay={1.9} color="#22d3ee" />
+      <pointLight position={[0.72, 1.92, -1.32]} intensity={2.9} distance={5.8} decay={1.9} color="#7dd3fc" />
+      <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.2} distance={5.5} decay={1.9} color="#bae6fd" />
+      <pointLight position={[2.6, 2.2, -1.35]} intensity={5.4} distance={6.8} decay={1.9} color="#a78bfa" />
 
       {/* ==================== ARCHITECTURAL SHELL ==================== */}
       <mesh position={[0, 0, 1.0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -423,18 +427,18 @@ export function RoomScene({
           </mesh>
         </group>
       ))}
-      {/* Subtle Volumetric Window Light Shafts near Venetian Blinds */}
-      {[0.95, 1.38, 1.82].map((bz, i) => (
+      {/* Volumetric Moonlight Shafts Streaming From Back-Left Bedroom Window */}
+      {[-3.18, -2.85, -2.52].map((bx, i) => (
         <mesh
           key={i}
-          position={[3.22, 1.56, bz]}
-          rotation={[0, 0, 0.44]}
+          position={[bx, 1.66, -3.18]}
+          rotation={[-0.48, 0, 0]}
         >
-          <planeGeometry args={[0.06, 1.45]} />
+          <planeGeometry args={[0.14, 1.68]} />
           <meshBasicMaterial
             color="#93c5fd"
             transparent
-            opacity={0.032}
+            opacity={0.036}
             depthWrite={false}
             side={THREE.DoubleSide}
             blending={THREE.AdditiveBlending}
@@ -505,10 +509,18 @@ export function RoomScene({
         <meshStandardMaterial color="#12141c" roughness={0.85} metalness={0.1} />
       </mesh>
 
-      {/* 3D Acoustic Wood/Slate Vertical Slats Behind Desk (Instanced) */}
+      {/* 3D Acoustic Smoked-Walnut Vertical Slats Behind Desk (Instanced) */}
       <instancedMesh ref={slatsRef} args={[undefined, undefined, 44]}>
         <boxGeometry args={[0.095, 3.45, 0.075]} />
-        <meshStandardMaterial color="#1b1f2c" roughness={0.68} metalness={0.18} />
+        <meshStandardMaterial
+          color="#ffffff"
+          map={assets.walnutMaps.map}
+          bumpMap={assets.walnutMaps.bumpMap}
+          bumpScale={0.005}
+          roughnessMap={assets.walnutMaps.roughnessMap}
+          roughness={0.86}
+          metalness={0.14}
+        />
       </instancedMesh>
 
       {/* Indirect LED Backlighting Behind Desk & Ceiling Cove */}
@@ -517,7 +529,7 @@ export function RoomScene({
         <meshStandardMaterial
           color="#22d3ee"
           emissive="#22d3ee"
-          emissiveIntensity={1.65}
+          emissiveIntensity={1.15}
           toneMapped={false}
         />
       </mesh>
@@ -526,44 +538,60 @@ export function RoomScene({
         <meshStandardMaterial
           color="#8b5cf6"
           emissive="#8b5cf6"
-          emissiveIntensity={1.4}
+          emissiveIntensity={0.95}
           toneMapped={false}
         />
       </mesh>
 
-      {/* Framed Minimalist Wall Art on Left Wall */}
-      <group position={[-3.98, 2.1, -2.15]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, 0, -0.015]}>
-          <boxGeometry args={[0.72, 1.04, 0.03]} />
-          <meshStandardMaterial color="#1e2433" roughness={0.32} metalness={0.78} />
-        </mesh>
-        <mesh>
-          <planeGeometry args={[0.64, 0.96]} />
-          <meshStandardMaterial
-            map={assets.wallArtLeft}
-            emissiveMap={assets.wallArtLeft}
-            emissive="#ffffff"
-            emissiveIntensity={0.45}
-            roughness={0.4}
-          />
-        </mesh>
-      </group>
-      <group position={[-3.98, 2.1, -1.25]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, 0, -0.015]}>
-          <boxGeometry args={[0.72, 1.04, 0.03]} />
-          <meshStandardMaterial color="#1e2433" roughness={0.32} metalness={0.78} />
-        </mesh>
-        <mesh>
-          <planeGeometry args={[0.64, 0.96]} />
-          <meshStandardMaterial
-            map={assets.wallArtRight}
-            emissiveMap={assets.wallArtRight}
-            emissive="#ffffff"
-            emissiveIntensity={0.45}
-            roughness={0.4}
-          />
-        </mesh>
-      </group>
+      {/* Framed Museum Wall Art with Matte-Board & Picture Lights on Left Wall */}
+      {[
+        { z: -2.15, tex: assets.wallArtLeft },
+        { z: -1.25, tex: assets.wallArtRight },
+      ].map((art, aIdx) => (
+        <group key={aIdx} position={[-3.98, 2.1, art.z]} rotation={[0, Math.PI / 2, 0]}>
+          <RoundedBox args={[0.74, 1.06, 0.032]} radius={0.006} smoothness={3} position={[0, 0, -0.016]}>
+            <meshStandardMaterial
+              color="#cbd5e1"
+              map={assets.metalMaps.map}
+              roughnessMap={assets.metalMaps.roughnessMap}
+              roughness={0.44}
+              metalness={0.86}
+            />
+          </RoundedBox>
+          <mesh position={[0, 0, -0.002]}>
+            <planeGeometry args={[0.69, 1.01]} />
+            <meshStandardMaterial color="#1a2030" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0, 0.002]}>
+            <planeGeometry args={[0.63, 0.94]} />
+            <meshStandardMaterial
+              map={art.tex}
+              emissiveMap={art.tex}
+              emissive="#ffffff"
+              emissiveIntensity={0.42}
+              roughness={0.38}
+            />
+          </mesh>
+          {/* Slim Overhead Gallery Picture Rail Light */}
+          <mesh position={[0, 0.58, 0.06]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.008, 0.008, 0.34, 14]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.573, 0.058]}>
+            <boxGeometry args={[0.31, 0.004, 0.008]} />
+            <meshStandardMaterial
+              color="#fef3c7"
+              emissive="#fde68a"
+              emissiveIntensity={0.85}
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh position={[0, 0.56, 0.025]}>
+            <boxGeometry args={[0.02, 0.02, 0.065]} />
+            <meshStandardMaterial color="#334155" roughness={0.35} metalness={0.88} />
+          </mesh>
+        </group>
+      ))}
 
       {/* Front Partition Walls Flanking the Doorway (Z = 3.0) */}
       <mesh position={[-2.42, 1.8, 3.0]}>
@@ -652,48 +680,69 @@ export function RoomScene({
         <meshStandardMaterial color="#334155" roughness={0.3} metalness={0.85} />
       </mesh>
       <group position={[0.98, 1.36, 3.11]}>
-        <mesh>
-          <boxGeometry args={[0.09, 0.14, 0.024]} />
-          <meshStandardMaterial color="#161b28" roughness={0.32} metalness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.02, 0.014]}>
-          <planeGeometry args={[0.06, 0.06]} />
+        <RoundedBox args={[0.095, 0.145, 0.024]} radius={0.005} smoothness={3}>
           <meshStandardMaterial
-            color="#22d3ee"
-            emissive="#22d3ee"
-            emissiveIntensity={1.4}
-            toneMapped={false}
+            color="#cbd5e1"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.45}
+            metalness={0.85}
+          />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.013]}>
+          <planeGeometry args={[0.072, 0.112]} />
+          <meshStandardMaterial
+            map={assets.keypadTex}
+            emissiveMap={assets.keypadTex}
+            emissive="#ffffff"
+            emissiveIntensity={0.95}
           />
         </mesh>
       </group>
 
-      {/* Pivoting Door Assembly */}
+      {/* Pivoting Architectural Acoustic Door Assembly */}
       <group ref={doorHingeRef} position={[-0.73, 0, 3.0]}>
         <mesh ref={doorSlabRef} position={[0.73, 1.24, 0]}>
           <boxGeometry args={[1.44, 2.45, 0.09]} />
-          <meshStandardMaterial color="#181d2a" roughness={0.38} metalness={0.62} />
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.005}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.78}
+            metalness={0.2}
+          />
         </mesh>
         <mesh position={[0.73, 1.24, 0.048]}>
           <boxGeometry args={[1.14, 2.12, 0.014]} />
-          <meshStandardMaterial color="#121621" roughness={0.5} metalness={0.45} />
+          <meshStandardMaterial color="#121621" roughness={0.62} metalness={0.35} />
         </mesh>
-        <mesh position={[1.41, 1.24, 0.04]}>
-          <boxGeometry args={[0.03, 2.28, 0.025]} />
+        {/* Subtle Architectural Titanium Door Inlays */}
+        {[0.68, 1.24, 1.8].map((iy) => (
+          <mesh key={iy} position={[0.73, iy, 0.056]}>
+            <boxGeometry args={[1.1, 0.01, 0.004]} />
+            <meshStandardMaterial color="#64748b" roughness={0.28} metalness={0.92} />
+          </mesh>
+        ))}
+        <mesh position={[1.415, 1.24, 0.042]}>
+          <boxGeometry args={[0.016, 2.28, 0.016]} />
           <meshStandardMaterial
             ref={doorStripMatRef}
             color="#22d3ee"
             emissive="#22d3ee"
-            emissiveIntensity={1.55}
+            emissiveIntensity={0.85}
             toneMapped={false}
           />
         </mesh>
-        <mesh position={[1.37, 1.24, 0.04]}>
-          <boxGeometry args={[0.016, 2.28, 0.02]} />
+        <mesh position={[1.385, 1.24, 0.042]}>
+          <boxGeometry args={[0.014, 2.28, 0.014]} />
           <meshStandardMaterial
-            color="#8b5cf6"
-            emissive="#8b5cf6"
-            emissiveIntensity={1.5}
-            toneMapped={false}
+            color="#cbd5e1"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.45}
+            metalness={0.88}
           />
         </mesh>
         {/* Brushed Stainless Barrel Door Hinges */}
@@ -853,37 +902,73 @@ export function RoomScene({
           </mesh>
         </group>
 
-        {/* Dual Studio Monitor Speakers */}
+        {/* Sculpted Walnut & Obsidian Studio Monitor Speakers */}
         {[-0.94, 0.94].map((sx, idx) => (
           <group
             key={sx}
             position={[sx, 0.94, -2.28]}
             rotation={[0, idx === 0 ? 0.28 : -0.28, 0]}
           >
-            <mesh position={[0, -0.145, 0]}>
-              <boxGeometry args={[0.19, 0.025, 0.22]} />
-              <meshStandardMaterial color="#111520" roughness={0.9} metalness={0.1} />
+            {/* Acoustic Isolation Wedge Pad */}
+            <RoundedBox args={[0.19, 0.024, 0.22]} radius={0.004} smoothness={2} position={[0, -0.145, 0]}>
+              <meshStandardMaterial color="#0e121b" roughness={0.94} metalness={0.05} />
+            </RoundedBox>
+            {/* Smoked Walnut Outer Enclosure */}
+            <RoundedBox args={[0.19, 0.29, 0.21]} radius={0.012} smoothness={4}>
+              <meshStandardMaterial
+                color="#ffffff"
+                map={assets.walnutMaps.map}
+                bumpMap={assets.walnutMaps.bumpMap}
+                bumpScale={0.004}
+                roughnessMap={assets.walnutMaps.roughnessMap}
+                roughness={0.82}
+                metalness={0.16}
+              />
+            </RoundedBox>
+            {/* Satin Matte Obsidian Front Baffle */}
+            <RoundedBox args={[0.172, 0.272, 0.01]} radius={0.004} smoothness={2} position={[0, 0, 0.103]}>
+              <meshStandardMaterial color="#111622" roughness={0.65} metalness={0.28} />
+            </RoundedBox>
+            {/* Conical Kevlar Woofer + Phase Plug + Hairline Anodized Trim Ring */}
+            <mesh position={[0, -0.022, 0.105]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.058, 0.032, 0.016, 28]} />
+              <meshStandardMaterial color="#090c14" roughness={0.58} metalness={0.25} />
             </mesh>
-            <mesh>
-              <boxGeometry args={[0.19, 0.29, 0.21]} />
-              <meshStandardMaterial color="#1a202e" roughness={0.44} metalness={0.42} />
+            <mesh position={[0, -0.022, 0.104]}>
+              <sphereGeometry args={[0.016, 16, 12]} />
+              <meshStandardMaterial color="#334155" roughness={0.25} metalness={0.85} />
             </mesh>
-            <mesh position={[0, -0.03, 0.107]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.056, 0.036, 0.012, 24]} />
-              <meshStandardMaterial color="#0f131d" roughness={0.6} metalness={0.3} />
-            </mesh>
-            <mesh position={[0, -0.03, 0.108]}>
-              <torusGeometry args={[0.058, 0.005, 10, 28]} />
+            <mesh position={[0, -0.022, 0.11]}>
+              <torusGeometry args={[0.06, 0.0024, 10, 32]} />
               <meshStandardMaterial
                 color="#22d3ee"
                 emissive="#22d3ee"
-                emissiveIntensity={1.25}
+                emissiveIntensity={0.62}
                 toneMapped={false}
               />
             </mesh>
-            <mesh position={[0, 0.08, 0.106]}>
-              <sphereGeometry args={[0.018, 14, 14]} />
+            {/* Tweeter Waveguide Horn + Silk Dome */}
+            <mesh position={[0, 0.082, 0.107]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.026, 0.014, 0.01, 20]} />
+              <meshStandardMaterial color="#1e2536" roughness={0.35} metalness={0.8} />
+            </mesh>
+            <mesh position={[0, 0.082, 0.108]}>
+              <sphereGeometry args={[0.013, 14, 14]} />
               <meshStandardMaterial color="#334155" roughness={0.25} metalness={0.85} />
+            </mesh>
+            {/* Front Slotted Bass Reflex Port & Status LED */}
+            <mesh position={[0, -0.112, 0.109]}>
+              <boxGeometry args={[0.11, 0.012, 0.004]} />
+              <meshStandardMaterial color="#05070c" roughness={0.95} />
+            </mesh>
+            <mesh position={[0.068, 0.118, 0.109]}>
+              <sphereGeometry args={[0.0028, 8, 8]} />
+              <meshStandardMaterial
+                color="#22d3ee"
+                emissive="#22d3ee"
+                emissiveIntensity={1.2}
+                toneMapped={false}
+              />
             </mesh>
           </group>
         ))}
@@ -943,24 +1028,36 @@ export function RoomScene({
           </mesh>
         </group>
 
-        {/* Dual-Tier Desk Monitor Riser Shelf + Under-Shelf Warm Glow */}
+        {/* Dual-Tier Smoked Walnut Desk Monitor Riser Shelf + Under-Shelf Warm Glow */}
         <group position={[0, 0.845, -2.35]}>
-          <mesh>
-            <boxGeometry args={[1.24, 0.024, 0.24]} />
-            <meshStandardMaterial color="#202636" roughness={0.48} metalness={0.32} />
-          </mesh>
+          <RoundedBox args={[1.24, 0.024, 0.24]} radius={0.006} smoothness={3}>
+            <meshStandardMaterial
+              color="#ffffff"
+              map={assets.walnutMaps.map}
+              bumpMap={assets.walnutMaps.bumpMap}
+              bumpScale={0.004}
+              roughnessMap={assets.walnutMaps.roughnessMap}
+              roughness={0.8}
+              metalness={0.2}
+            />
+          </RoundedBox>
           {[-0.56, 0.56].map((rx) => (
-            <mesh key={rx} position={[rx, -0.03, 0]}>
-              <boxGeometry args={[0.03, 0.06, 0.2]} />
-              <meshStandardMaterial color="#171d2a" roughness={0.35} metalness={0.82} />
-            </mesh>
+            <RoundedBox key={rx} args={[0.03, 0.06, 0.2]} radius={0.004} smoothness={2} position={[rx, -0.03, 0]}>
+              <meshStandardMaterial
+                color="#cbd5e1"
+                map={assets.metalMaps.map}
+                roughnessMap={assets.metalMaps.roughnessMap}
+                roughness={0.48}
+                metalness={0.86}
+              />
+            </RoundedBox>
           ))}
           <mesh position={[0, -0.014, 0.08]}>
             <boxGeometry args={[1.1, 0.008, 0.014]} />
             <meshStandardMaterial
               color="#fde68a"
               emissive="#f59e0b"
-              emissiveIntensity={1.2}
+              emissiveIntensity={0.85}
               toneMapped={false}
             />
           </mesh>

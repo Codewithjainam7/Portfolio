@@ -2,7 +2,7 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ProjectItem, SkillCategory } from "@/data/portfolio";
@@ -121,11 +121,12 @@ export default function Experience({
           {bloomEnabled && (
             <EffectComposer multisampling={0}>
               <Bloom
-                intensity={0.38}
-                luminanceThreshold={1.12}
-                luminanceSmoothing={0.38}
+                intensity={0.28}
+                luminanceThreshold={1.28}
+                luminanceSmoothing={0.42}
                 mipmapBlur
               />
+              <Vignette eskil={false} offset={0.22} darkness={0.44} />
             </EffectComposer>
           )}
         </Suspense>

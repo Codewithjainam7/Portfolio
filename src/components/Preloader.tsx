@@ -54,11 +54,14 @@ export function Preloader({ shadersCompiled, onComplete }: PreloaderProps) {
   return (
     <div
       aria-hidden={exiting}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050507] px-6 transition-opacity duration-500 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050507] bg-[radial-gradient(circle_at_50%_40%,rgba(34,211,238,0.06),transparent_60%)] px-6 transition-opacity duration-500 ${
         exiting ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
       <div className="w-full max-w-sm space-y-5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#64748b]">
+          Studio 01 · Interactive WebGL Architecture
+        </p>
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-medium text-[#9ca3b2]">
             {shadersCompiled ? "Room shaders ready" : "Compiling WebGL shaders"}

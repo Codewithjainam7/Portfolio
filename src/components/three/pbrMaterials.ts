@@ -403,3 +403,98 @@ export function createDoorKeypadTexture(): THREE.CanvasTexture {
   tex.needsUpdate = true;
   return tex;
 }
+
+/**
+ * Moody midnight architectural skyline texture for the studio window backdrop
+ */
+export function createNightSkylineTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    // Deep nocturnal sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, 512);
+    sky.addColorStop(0, "#040711");
+    sky.addColorStop(0.55, "#091428");
+    sky.addColorStop(0.88, "#102344");
+    sky.addColorStop(1, "#142c54");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle soft moon glow (upper-left)
+    const moonGlow = ctx.createRadialGradient(118, 108, 8, 118, 108, 96);
+    moonGlow.addColorStop(0, "rgba(224, 242, 254, 0.52)");
+    moonGlow.addColorStop(0.28, "rgba(96, 165, 250, 0.18)");
+    moonGlow.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(0, 0, 240, 240);
+
+    // Subtle starfield
+    for (let i = 0; i < 65; i++) {
+      const sx = seeded(i * 4 + 1) * 512;
+      const sy = seeded(i * 4 + 2) * 260;
+      const alpha = 0.18 + seeded(i * 4 + 3) * 0.45;
+      ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+      ctx.fillRect(sx, sy, 1.5, 1.5);
+    }
+
+    // Distant mid-ground towers
+    const farBuildings = [
+      { x: 10, w: 58, h: 175 },
+      { x: 74, w: 46, h: 215 },
+      { x: 128, w: 68, h: 165 },
+      { x: 204, w: 54, h: 245 },
+      { x: 266, w: 72, h: 190 },
+      { x: 348, w: 48, h: 230 },
+      { x: 404, w: 62, h: 185 },
+      { x: 472, w: 42, h: 210 },
+    ];
+    farBuildings.forEach((b, bIdx) => {
+      const y = 512 - b.h;
+      ctx.fillStyle = "#080f1d";
+      ctx.fillRect(b.x, y, b.w, b.h);
+      for (let wy = y + 14; wy < 495; wy += 12) {
+        for (let wx = b.x + 8; wx < b.x + b.w - 8; wx += 9) {
+          const r = seeded(bIdx * 97 + wy * 7 + wx);
+          if (r > 0.78) {
+            ctx.fillStyle =
+              r > 0.91 ? "rgba(251, 191, 36, 0.35)" : "rgba(125, 211, 252, 0.25)";
+            ctx.fillRect(wx, wy, 3.5, 5);
+          }
+        }
+      }
+    });
+
+    // Darker foreground silhouettes
+    const nearBuildings = [
+      { x: 0, w: 78, h: 130 },
+      { x: 96, w: 84, h: 155 },
+      { x: 212, w: 96, h: 145 },
+      { x: 332, w: 82, h: 168 },
+      { x: 432, w: 80, h: 138 },
+    ];
+    nearBuildings.forEach((b, bIdx) => {
+      const y = 512 - b.h;
+      ctx.fillStyle = "#04070e";
+      ctx.fillRect(b.x, y, b.w, b.h);
+      for (let wy = y + 16; wy < 500; wy += 14) {
+        for (let wx = b.x + 10; wx < b.x + b.w - 10; wx += 11) {
+          const r = seeded(bIdx * 131 + wy * 11 + wx);
+          if (r > 0.72) {
+            ctx.fillStyle =
+              r > 0.88 ? "rgba(253, 224, 71, 0.42)" : "rgba(56, 189, 248, 0.32)";
+            ctx.fillRect(wx, wy, 4, 6);
+          }
+        }
+      }
+    });
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}

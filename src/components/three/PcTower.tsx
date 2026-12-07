@@ -274,12 +274,12 @@ export function PcTower({
         />
       </mesh>
 
-      {/* Internal studio illumination + cyan/white LED showcase strips */}
+      {/* Internal studio illumination (positioned above eye-line to avoid tempered-glass glare orbs) */}
       <pointLight
-        position={[-0.06, 0.06, 0.04]}
-        intensity={4.0}
-        distance={2.4}
-        decay={1.8}
+        position={[-0.08, 0.2, -0.02]}
+        intensity={1.65}
+        distance={2.6}
+        decay={1.4}
         color="#e0f2fe"
       />
       <mesh position={[-0.125, 0.28, 0]}>
@@ -287,7 +287,7 @@ export function PcTower({
         <meshStandardMaterial
           color="#f8fafc"
           emissive="#38bdf8"
-          emissiveIntensity={2.0}
+          emissiveIntensity={1.2}
           toneMapped={false}
         />
       </mesh>
@@ -296,7 +296,7 @@ export function PcTower({
         <meshStandardMaterial
           color="#f8fafc"
           emissive="#a5f3fc"
-          emissiveIntensity={1.6}
+          emissiveIntensity={0.95}
           toneMapped={false}
         />
       </mesh>
@@ -458,8 +458,8 @@ export function PcTower({
       >
         <meshStandardMaterial
           map={staticAssets.metalMaps.map}
-          roughness={0.24}
-          metalness={0.9}
+          roughness={0.38}
+          metalness={0.86}
         />
       </RoundedBox>
       <mesh position={[0.086, 0.11, -0.16]} rotation={[0, -Math.PI / 2, 0]}>
@@ -695,10 +695,10 @@ export function PcTower({
         <boxGeometry args={[0.008, 0.56, 0.5]} />
         <meshStandardMaterial
           color="#cbd5e1"
-          roughness={0.1}
-          metalness={0.9}
+          roughness={0.18}
+          metalness={0.42}
           transparent
-          opacity={0.18}
+          opacity={0.12}
         />
       </mesh>
       <mesh position={[-0.149, 0.282, 0]}>
@@ -715,10 +715,10 @@ export function PcTower({
         <boxGeometry args={[0.285, 0.56, 0.008]} />
         <meshStandardMaterial
           color="#cbd5e1"
-          roughness={0.1}
-          metalness={0.9}
+          roughness={0.18}
+          metalness={0.42}
           transparent
-          opacity={0.18}
+          opacity={0.12}
         />
       </mesh>
     </group>

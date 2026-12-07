@@ -8,6 +8,7 @@ import {
   createBrushedMetalMaps,
   createContactShadowTexture,
   createLinenFabricMaps,
+  createNightSkylineTexture,
   createSmokedWalnutMaps,
 } from "./pbrMaterials";
 import { scrollStore } from "@/lib/scrollState";
@@ -71,7 +72,16 @@ export function BedroomProps() {
     const metalMaps = createBrushedMetalMaps(2, 2);
     const fabricMaps = createLinenFabricMaps(4, 4);
     const shadowTex = createContactShadowTexture();
-    return { rugTex, clockTex, walnutMaps, metalMaps, fabricMaps, shadowTex };
+    const skylineTex = createNightSkylineTexture();
+    return {
+      rugTex,
+      clockTex,
+      walnutMaps,
+      metalMaps,
+      fabricMaps,
+      shadowTex,
+      skylineTex,
+    };
   }, []);
 
   useEffect(() => {
@@ -82,6 +92,7 @@ export function BedroomProps() {
       assets.metalMaps.dispose();
       assets.fabricMaps.dispose();
       assets.shadowTex.dispose();
+      assets.skylineTex.dispose();
     };
   }, [assets]);
 
@@ -469,9 +480,26 @@ export function BedroomProps() {
 
       {/* ==================== WALL SHELF ABOVE BED (BOOKS, LED CUBE, PLANT) ==================== */}
       <group position={[-3.86, 1.56, 0.35]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[1.38, 0.032, 0.28]} />
-          <meshStandardMaterial color="#1e2433" roughness={0.4} metalness={0.6} />
+        <RoundedBox args={[1.38, 0.032, 0.28]} radius={0.008} smoothness={3}>
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.004}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.82}
+            metalness={0.18}
+          />
+        </RoundedBox>
+        {/* Concealed Warm Under-Shelf LED Wash */}
+        <mesh position={[0, -0.017, -0.08]}>
+          <boxGeometry args={[1.26, 0.006, 0.014]} />
+          <meshStandardMaterial
+            color="#fef3c7"
+            emissive="#f59e0b"
+            emissiveIntensity={1.0}
+            toneMapped={false}
+          />
         </mesh>
 
         {[
@@ -480,27 +508,31 @@ export function BedroomProps() {
           { x: -0.39, h: 0.22, w: 0.042, c: "#0e7490" },
           { x: -0.34, h: 0.17, w: 0.035, c: "#334155" },
         ].map((book, idx) => (
-          <mesh key={idx} position={[book.x, 0.016 + book.h / 2, 0]}>
-            <boxGeometry args={[book.w, book.h, 0.16]} />
-            <meshStandardMaterial color={book.c} roughness={0.75} metalness={0.1} />
-          </mesh>
+          <RoundedBox
+            key={idx}
+            args={[book.w, book.h, 0.16]}
+            radius={0.005}
+            smoothness={2}
+            position={[book.x, 0.016 + book.h / 2, 0]}
+          >
+            <meshStandardMaterial color={book.c} roughness={0.72} metalness={0.12} />
+          </RoundedBox>
         ))}
 
-        <mesh position={[0.02, 0.085, 0]} rotation={[0.2, 0.45, 0.15]}>
-          <boxGeometry args={[0.1, 0.1, 0.1]} />
+        <RoundedBox args={[0.1, 0.1, 0.1]} radius={0.014} smoothness={3} position={[0.02, 0.085, 0]} rotation={[0.2, 0.45, 0.15]}>
           <meshStandardMaterial
             color="#67e8f9"
             emissive="#22d3ee"
-            emissiveIntensity={1.4}
-            roughness={0.2}
+            emissiveIntensity={1.1}
+            roughness={0.22}
             toneMapped={false}
           />
-        </mesh>
+        </RoundedBox>
 
         <group position={[0.46, 0.016, 0]}>
           <mesh position={[0, 0.055, 0]}>
-            <cylinderGeometry args={[0.065, 0.05, 0.11, 16]} />
-            <meshStandardMaterial color="#273043" roughness={0.7} metalness={0.15} />
+            <cylinderGeometry args={[0.065, 0.05, 0.11, 18]} />
+            <meshStandardMaterial color="#273043" roughness={0.68} metalness={0.18} />
           </mesh>
           {[
             [0, 0.15, 0, 0.25, 0.1, 0.2],
@@ -510,8 +542,8 @@ export function BedroomProps() {
             [-0.03, 0.16, -0.03, -0.4, -0.3, 0.3],
           ].map(([lx, ly, lz, rx, ry, rz], idx) => (
             <mesh key={idx} position={[lx, ly, lz]} rotation={[rx, ry, rz]}>
-              <coneGeometry args={[0.028, 0.11, 5]} />
-              <meshStandardMaterial color="#15803d" roughness={0.65} metalness={0.05} />
+              <coneGeometry args={[0.026, 0.11, 6]} />
+              <meshStandardMaterial color="#15803d" roughness={0.62} metalness={0.05} />
             </mesh>
           ))}
         </group>
@@ -521,18 +553,24 @@ export function BedroomProps() {
       <group position={[-3.74, 0, -3.4]}>
         <pointLight
           position={[0.18, 1.25, 0.18]}
-          intensity={3.0}
+          intensity={2.4}
           distance={4.2}
           decay={2}
           color="#fcd34d"
         />
         <mesh position={[0, 0.015, 0]}>
-          <cylinderGeometry args={[0.13, 0.14, 0.03, 20]} />
-          <meshStandardMaterial color="#1a202e" roughness={0.35} metalness={0.85} />
+          <cylinderGeometry args={[0.13, 0.14, 0.03, 24]} />
+          <meshStandardMaterial
+            color="#cbd5e1"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.42}
+            metalness={0.86}
+          />
         </mesh>
         <mesh position={[0, 0.86, 0]}>
-          <cylinderGeometry args={[0.016, 0.016, 1.68, 12]} />
-          <meshStandardMaterial color="#1e2433" roughness={0.35} metalness={0.8} />
+          <cylinderGeometry args={[0.016, 0.016, 1.68, 14]} />
+          <meshStandardMaterial color="#1e2433" roughness={0.35} metalness={0.82} />
         </mesh>
         {/* Warm LED Light Column */}
         <mesh position={[0.012, 0.88, 0.012]}>
@@ -540,68 +578,108 @@ export function BedroomProps() {
           <meshStandardMaterial
             color="#fef3c7"
             emissive="#fbbf24"
-            emissiveIntensity={1.65}
+            emissiveIntensity={1.25}
             toneMapped={false}
           />
         </mesh>
       </group>
 
-      {/* ==================== WINDOW WITH BLINDS, CURTAINS & SILL (BACK-LEFT WALL) ==================== */}
+      {/* ==================== WINDOW WITH SKYLINE BACKDROP, BLINDS & PLEATED DRAPERY ==================== */}
       <group position={[-2.85, 2.02, -3.72]} rotation={[0, 0, 0]}>
         <pointLight
-          position={[0, 0, 0.65]}
-          intensity={3.6}
-          distance={6.0}
+          position={[0, 0, 0.72]}
+          intensity={2.4}
+          distance={5.5}
           decay={2}
           color="#60a5fa"
         />
-        {/* Window Frame & Sill */}
-        <mesh position={[0, 0, -0.02]}>
-          <boxGeometry args={[1.48, 1.32, 0.06]} />
-          <meshStandardMaterial color="#1b2130" roughness={0.4} metalness={0.7} />
+        {/* Outer Anodized Aluminum Frame + Central Mullion + Smoked Walnut Sill */}
+        <RoundedBox args={[1.52, 1.36, 0.06]} radius={0.014} smoothness={3} position={[0, 0, -0.02]}>
+          <meshStandardMaterial
+            color="#cbd5e1"
+            map={assets.metalMaps.map}
+            roughnessMap={assets.metalMaps.roughnessMap}
+            roughness={0.48}
+            metalness={0.84}
+          />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.02]}>
+          <boxGeometry args={[0.032, 1.24, 0.024]} />
+          <meshStandardMaterial color="#141925" roughness={0.4} metalness={0.82} />
         </mesh>
-        <mesh position={[0, -0.68, 0.06]}>
-          <boxGeometry args={[1.64, 0.04, 0.18]} />
-          <meshStandardMaterial color="#202737" roughness={0.45} metalness={0.5} />
+        <RoundedBox args={[1.66, 0.042, 0.19]} radius={0.01} smoothness={3} position={[0, -0.68, 0.06]}>
+          <meshStandardMaterial
+            color="#ffffff"
+            map={assets.walnutMaps.map}
+            bumpMap={assets.walnutMaps.bumpMap}
+            bumpScale={0.004}
+            roughnessMap={assets.walnutMaps.roughnessMap}
+            roughness={0.8}
+            metalness={0.18}
+          />
+        </RoundedBox>
+        {/* Continuous Titanium Curtain Rod + Finials */}
+        <mesh position={[0, 0.74, 0.085]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.012, 0.012, 1.98, 16]} />
+          <meshStandardMaterial color="#475569" roughness={0.3} metalness={0.9} />
         </mesh>
-        {/* Tiny Window Sill Succulents */}
+        {[-0.99, 0.99].map((fx) => (
+          <mesh key={fx} position={[fx, 0.74, 0.085]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.024, 16]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.25} metalness={0.92} />
+          </mesh>
+        ))}
+
+        {/* Tiny Window Sill Potted Succulents */}
         {[-0.45, 0.48].map((sx) => (
           <group key={sx} position={[sx, -0.63, 0.08]}>
             <mesh>
-              <cylinderGeometry args={[0.036, 0.028, 0.06, 12]} />
-              <meshStandardMaterial color="#273043" roughness={0.7} />
+              <cylinderGeometry args={[0.036, 0.028, 0.06, 14]} />
+              <meshStandardMaterial color="#273043" roughness={0.68} />
             </mesh>
-            <mesh position={[0, 0.045, 0]}>
-              <sphereGeometry args={[0.03, 10, 10]} />
-              <meshStandardMaterial color="#166534" roughness={0.7} />
+            <mesh position={[0, 0.042, 0]}>
+              <dodecahedronGeometry args={[0.028, 0]} />
+              <meshStandardMaterial color="#16a34a" roughness={0.65} />
             </mesh>
           </group>
         ))}
 
-        {/* Side Pleated Curtains */}
+        {/* Sculpted Multi-Fold Pleated Curtains */}
         {[-0.82, 0.82].map((cx) => (
-          <mesh key={cx} position={[cx, -0.06, 0.05]}>
-            <boxGeometry args={[0.24, 1.56, 0.07]} />
-            <meshStandardMaterial color="#171c28" roughness={0.9} metalness={0.05} />
-          </mesh>
+          <group key={cx} position={[cx, -0.05, 0.075]}>
+            {[-0.08, -0.04, 0, 0.04, 0.08].map((px, pIdx) => (
+              <mesh key={pIdx} position={[px, 0, pIdx % 2 === 0 ? 0.014 : -0.008]}>
+                <cylinderGeometry args={[0.032, 0.036, 1.56, 14]} />
+                <meshStandardMaterial
+                  color="#181f2e"
+                  bumpMap={assets.fabricMaps.bumpMap}
+                  bumpScale={0.005}
+                  roughnessMap={assets.fabricMaps.roughnessMap}
+                  roughness={0.92}
+                  metalness={0.05}
+                />
+              </mesh>
+            ))}
+          </group>
         ))}
 
-        {/* Glowing Moonlight Pane + 10 Venetian Blinds */}
-        <mesh position={[0, 0, 0.014]}>
+        {/* Moody Midnight City Skyline Window Backdrop + Tilted Matte Venetian Slats */}
+        <mesh position={[0, 0, 0.012]}>
           <planeGeometry args={[1.34, 1.2]} />
           <meshStandardMaterial
-            color="#1e3a8a"
-            emissive="#3b82f6"
-            emissiveIntensity={1.15}
-            roughness={0.2}
+            map={assets.skylineTex}
+            emissiveMap={assets.skylineTex}
+            emissive="#ffffff"
+            emissiveIntensity={0.92}
+            roughness={0.22}
           />
         </mesh>
-        {Array.from({ length: 10 }).map((_, bIdx) => {
-          const by = -0.5 + bIdx * 0.11;
+        {Array.from({ length: 12 }).map((_, bIdx) => {
+          const by = -0.52 + bIdx * 0.095;
           return (
-            <mesh key={bIdx} position={[0, by, 0.035]} rotation={[0.42, 0, 0]}>
-              <boxGeometry args={[1.32, 0.048, 0.008]} />
-              <meshStandardMaterial color="#181d2a" roughness={0.55} metalness={0.4} />
+            <mesh key={bIdx} position={[0, by, 0.034]} rotation={[0.26, 0, 0]}>
+              <boxGeometry args={[1.32, 0.026, 0.006]} />
+              <meshStandardMaterial color="#181e2c" roughness={0.55} metalness={0.45} />
             </mesh>
           );
         })}
@@ -610,29 +688,34 @@ export function BedroomProps() {
       {/* ==================== TALL POTTED FLOOR PLANT (RIGHT WALL BESIDE TROPHY SHELF) ==================== */}
       <group position={[3.55, 0, 0.46]}>
         <mesh position={[0, 0.18, 0]}>
-          <cylinderGeometry args={[0.17, 0.13, 0.36, 20]} />
-          <meshStandardMaterial color="#1f2737" roughness={0.62} metalness={0.2} />
+          <cylinderGeometry args={[0.17, 0.13, 0.36, 22]} />
+          <meshStandardMaterial color="#1f2737" roughness={0.58} metalness={0.24} />
+        </mesh>
+        <mesh position={[0, 0.348, 0]}>
+          <torusGeometry args={[0.168, 0.009, 10, 24]} />
+          <meshStandardMaterial color="#94a3b8" roughness={0.3} metalness={0.88} />
         </mesh>
         <mesh position={[0, 0.35, 0]}>
-          <cylinderGeometry args={[0.15, 0.15, 0.03, 16]} />
+          <cylinderGeometry args={[0.15, 0.15, 0.03, 18]} />
           <meshStandardMaterial color="#141821" roughness={0.95} />
         </mesh>
-        {/* Stems & Sculpted Leaves */}
+        {/* Stems & Tapered Sculpted Leaves */}
         {[
-          { p: [0, 0.62, 0], r: [0.18, 0.2, 0.15], h: 0.56 },
-          { p: [-0.08, 0.58, 0.07], r: [-0.35, 0.8, 0.3], h: 0.48 },
-          { p: [0.09, 0.6, -0.06], r: [0.38, -0.5, -0.28], h: 0.5 },
-          { p: [0.06, 0.72, 0.09], r: [0.42, 0.4, 0.12], h: 0.64 },
-          { p: [-0.09, 0.68, -0.08], r: [-0.36, -0.7, 0.25], h: 0.58 },
+          { r: [0.18, 0.2, 0.15], h: 0.56, c: "#166534" },
+          { r: [-0.35, 0.8, 0.3], h: 0.48, c: "#15803d" },
+          { r: [0.38, -0.5, -0.28], h: 0.5, c: "#15803d" },
+          { r: [0.42, 0.4, 0.12], h: 0.64, c: "#16a34a" },
+          { r: [-0.36, -0.7, 0.25], h: 0.58, c: "#166534" },
+          { r: [0.22, -1.9, 0.22], h: 0.52, c: "#15803d" },
         ].map((leaf, i) => (
           <group key={i} rotation={leaf.r as [number, number, number]}>
             <mesh position={[0, leaf.h * 0.45, 0]}>
-              <cylinderGeometry args={[0.009, 0.014, leaf.h, 8]} />
-              <meshStandardMaterial color="#166534" roughness={0.7} />
+              <cylinderGeometry args={[0.008, 0.013, leaf.h, 8]} />
+              <meshStandardMaterial color="#14532d" roughness={0.7} />
             </mesh>
-            <mesh position={[0, leaf.h * 0.9, 0.04]} rotation={[0.6, 0, 0]}>
-              <boxGeometry args={[0.16, 0.008, 0.24]} />
-              <meshStandardMaterial color="#15803d" roughness={0.62} metalness={0.05} />
+            <mesh position={[0, leaf.h * 0.9, 0.055]} rotation={[0.92, 0, 0]} scale={[1.15, 1, 0.14]}>
+              <coneGeometry args={[0.085, 0.24, 6]} />
+              <meshStandardMaterial color={leaf.c} roughness={0.58} metalness={0.05} />
             </mesh>
           </group>
         ))}

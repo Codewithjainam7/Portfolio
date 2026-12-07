@@ -112,14 +112,14 @@ export function HudOverlay({
           <button
             type="button"
             onClick={() => handleJumpStation(0)}
-            className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/12 bg-[#0c0f18]/75 px-4 py-2 text-left backdrop-blur-md transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/10 bg-[#080b12]/72 px-4 py-2 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
           >
             <span className="h-2 w-2 rounded-full bg-[#22d3ee] shadow-[0_0_10px_#22d3ee]" />
             <span className="text-sm font-semibold tracking-tight text-[#f5f7fa]">
               {PORTFOLIO_DATA.profile.brand}
             </span>
-            <span className="hidden text-xs text-[#64748b] sm:inline">/</span>
-            <span className="hidden text-xs font-medium text-[#9ca3b2] sm:inline">
+            <span className="hidden font-mono text-[11px] text-[#475569] sm:inline">/</span>
+            <span className="hidden text-xs font-medium tracking-wide text-[#9ca3b2] sm:inline">
               {isInteractingWithPc
                 ? "Windows 11 OS"
                 : isInteractingWithLaptop
@@ -130,22 +130,29 @@ export function HudOverlay({
 
           <nav
             aria-label="Room stations"
-            className="pointer-events-auto hidden items-center gap-0.5 rounded-full border border-white/12 bg-[#0c0f18]/75 p-1 backdrop-blur-md md:flex lg:gap-1"
+            className="pointer-events-auto hidden items-center gap-0.5 rounded-full border border-white/10 bg-[#080b12]/72 p-1 shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl md:flex lg:gap-1"
           >
-            {navStations.map((station) => {
+            {navStations.map((station, sIdx) => {
               const isActive = station.id === activeStationId;
               return (
                 <button
                   key={station.id}
                   type="button"
                   onClick={() => handleJumpStation(station.jumpProgress)}
-                  className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] lg:px-3.5 ${
+                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] lg:px-3.5 ${
                     isActive
-                      ? "border border-[#22d3ee]/45 bg-[#22d3ee]/15 text-[#f5f7fa] shadow-[0_0_18px_rgba(34,211,238,0.18)]"
+                      ? "border border-[#22d3ee]/45 bg-[#22d3ee]/14 text-[#f5f7fa] shadow-[0_0_18px_rgba(34,211,238,0.16)]"
                       : "border border-transparent text-[#9ca3b2] hover:bg-white/5 hover:text-[#f5f7fa]"
                   }`}
                 >
-                  {station.label}
+                  <span
+                    className={`hidden font-mono text-[10px] tabular-nums xl:inline ${
+                      isActive ? "text-[#22d3ee]" : "text-[#64748b]"
+                    }`}
+                  >
+                    0{sIdx + 1}
+                  </span>
+                  <span>{station.label}</span>
                 </button>
               );
             })}
@@ -157,10 +164,10 @@ export function HudOverlay({
               onClick={onToggleSound}
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Mute UI sound" : "Enable subtle UI sound"}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] ${
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] ${
                 soundEnabled
-                  ? "border-[#22d3ee]/45 bg-[#22d3ee]/15 text-[#f5f7fa]"
-                  : "border-white/12 bg-[#0c0f18]/75 text-[#9ca3b2] hover:border-white/25 hover:text-[#f5f7fa]"
+                  ? "border-[#22d3ee]/45 bg-[#22d3ee]/14 text-[#f5f7fa]"
+                  : "border-white/10 bg-[#080b12]/72 text-[#9ca3b2] hover:border-white/25 hover:text-[#f5f7fa]"
               }`}
             >
               {soundEnabled ? (
@@ -179,7 +186,7 @@ export function HudOverlay({
                 roomAudio.playTick();
                 onEnableLiteMode();
               }}
-              className="flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0c0f18]/75 px-3.5 py-2 text-xs font-medium text-[#f5f7fa] backdrop-blur-md transition-colors hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
+              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#080b12]/72 px-3.5 py-2 text-xs font-medium text-[#f5f7fa] shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
             >
               <Layers className="h-3.5 w-3.5 text-[#8b5cf6]" />
               <span>2D Mode</span>
@@ -213,18 +220,56 @@ export function HudOverlay({
 
       {/* ==================== MINIMAL CONTEXTUAL STATION DOCKS ==================== */}
       <div className="relative flex-1">
+        {/* Desktop Right-Edge Architectural Spatial Depth Rail */}
+        <aside
+          aria-label="Spatial index"
+          className="pointer-events-auto absolute right-0 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-2.5 lg:flex"
+        >
+          {navStations.map((station, idx) => {
+            const isActive = station.id === activeStationId;
+            return (
+              <button
+                key={station.id}
+                type="button"
+                onClick={() => handleJumpStation(station.jumpProgress)}
+                className="group flex items-center gap-2 py-0.5 text-right focus-visible:outline-none"
+              >
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
+                    isActive
+                      ? "text-[#22d3ee] opacity-100"
+                      : "text-[#9ca3b2] opacity-0 group-hover:opacity-90"
+                  }`}
+                >
+                  0{idx + 1} · {station.label}
+                </span>
+                <span
+                  className={`h-[2px] rounded-full transition-all duration-300 ${
+                    isActive
+                      ? "w-6 bg-[#22d3ee] shadow-[0_0_10px_#22d3ee]"
+                      : "w-2.5 bg-white/25 group-hover:w-4 group-hover:bg-white/60"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </aside>
+
         {/* Station 0: Scroll to Enter */}
         <div
-          className={`absolute bottom-8 left-1/2 -translate-x-1/2 transition-all duration-500 ${
+          className={`absolute bottom-7 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5 transition-all duration-500 ${
             activeStationId === "door" && showScrollPrompt
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-3 opacity-0"
           }`}
         >
+          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#94a3b8]/85">
+            {PORTFOLIO_DATA.profile.name} · Interactive Studio
+          </span>
           <button
             type="button"
             onClick={() => handleJumpStation(0.25)}
-            className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-[#22d3ee]/40 bg-[#0c0f18]/80 px-5 py-2.5 text-sm font-medium text-[#f5f7fa] shadow-[0_0_28px_rgba(34,211,238,0.16)] backdrop-blur-md transition-all hover:border-[#22d3ee]/75 hover:bg-[#22d3ee]/15"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-[#22d3ee]/40 bg-[#080b12]/78 px-5 py-2.5 text-sm font-medium text-[#f5f7fa] shadow-[0_0_32px_rgba(34,211,238,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all hover:border-[#22d3ee]/75 hover:bg-[#22d3ee]/14"
           >
             <span>Scroll to enter</span>
             <ChevronDown className="h-4 w-4 animate-bounce text-[#22d3ee]" />
@@ -447,37 +492,54 @@ export function HudOverlay({
           </button>
         </div>
 
-        {/* Station 5: Contact Compact Bar */}
+        {/* Station 5: Sleek Low-Profile Contact Bar (Single-Row Desktop Pill) */}
         <section
           aria-hidden={activeStationId !== "contact"}
           data-lenis-prevent
-          className={`absolute bottom-5 left-1/2 max-h-[42vh] w-full max-w-2xl -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-4 shadow-2xl backdrop-blur-md transition-all duration-200 sm:p-5 ${
+          className={`absolute bottom-4 left-1/2 w-fit max-w-[94vw] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#080b12]/76 px-4 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-200 lg:rounded-full lg:px-5 ${
             activeStationId === "contact"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
           }`}
         >
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#22d3ee]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#22d3ee]" />
-                {PORTFOLIO_DATA.profile.availability}
-              </span>
-              <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-[#f5f7fa]">
+          <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2 lg:flex-nowrap">
+            <div className="flex items-center gap-2.5">
+              <span
+                title={PORTFOLIO_DATA.profile.availability}
+                className="h-2 w-2 shrink-0 rounded-full bg-[#22d3ee] shadow-[0_0_8px_#22d3ee]"
+              />
+              <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-[#f5f7fa]">
                 {PORTFOLIO_DATA.profile.email}
-              </h2>
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden h-5 w-px bg-white/10 lg:block" />
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5 lg:flex-nowrap">
+              {PORTFOLIO_DATA.socials.map((social) => (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-[#cbd5e1] transition-colors hover:border-[#22d3ee]/45 hover:text-[#f5f7fa]"
+                >
+                  <span className="font-medium text-[#f5f7fa]">{social.label}</span>
+                  <span className="hidden text-[#64748b] 2xl:inline">{social.handle}</span>
+                </a>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#22d3ee] px-3.5 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-[#67e8f9]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#22d3ee] px-3.5 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-[#67e8f9]"
               >
                 {emailCopied ? (
                   <>
                     <Check className="h-3.5 w-3.5" />
-                    Email copied
+                    Copied
                   </>
                 ) : (
                   <>
@@ -490,34 +552,19 @@ export function HudOverlay({
               <button
                 type="button"
                 onClick={() => handleJumpStation(0)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-white/10"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-white/10"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Back to door
+                <span>Replay</span>
               </button>
             </div>
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3">
-            {PORTFOLIO_DATA.socials.map((social) => (
-              <a
-                key={social.id}
-                href={social.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-[#cbd5e1] transition-colors hover:border-[#22d3ee]/45 hover:text-[#f5f7fa]"
-              >
-                <span className="font-medium text-[#f5f7fa]">{social.label}</span>
-                <span className="text-[#64748b]">{social.handle}</span>
-              </a>
-            ))}
           </div>
         </section>
       </div>
 
       {/* ==================== BOTTOM PROGRESS TELEMETRY ==================== */}
       <footer className="flex items-center justify-end">
-        <div className="flex items-center gap-3 rounded-full border border-white/10 bg-[#0c0f18]/75 px-3.5 py-1.5 backdrop-blur-md">
+        <div className="flex items-center gap-3 rounded-full border border-white/10 bg-[#080b12]/72 px-3.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl">
           <div className="h-[2px] w-20 overflow-hidden rounded-full bg-white/10">
             <div
               ref={progressBarRef}
