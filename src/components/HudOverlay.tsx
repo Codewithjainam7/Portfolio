@@ -6,6 +6,7 @@ import {
   Check,
   ChevronLeft,
   Copy,
+  Cpu,
   ExternalLink,
   GitBranch,
   Laptop,
@@ -35,9 +36,11 @@ interface HudOverlayProps {
   activeStationId: StationId;
   showScrollPrompt: boolean;
   isInteractingWithPc: boolean;
+  isInteractingWithRig: boolean;
   isInteractingWithLaptop: boolean;
   isInteractingWithGlass: boolean;
   onTogglePcMode: () => void;
+  onToggleRigMode: () => void;
   onToggleLaptopMode: () => void;
   onToggleGlassMode: () => void;
   onExitLocks: () => void;
@@ -56,9 +59,11 @@ export function HudOverlay({
   activeStationId,
   showScrollPrompt,
   isInteractingWithPc,
+  isInteractingWithRig,
   isInteractingWithLaptop,
   isInteractingWithGlass,
   onTogglePcMode,
+  onToggleRigMode,
   onToggleLaptopMode,
   onToggleGlassMode,
   onExitLocks,
@@ -113,7 +118,12 @@ export function HudOverlay({
 
   const handleJumpStation = (progress: number) => {
     onInspectProject(null);
-    if (isInteractingWithPc || isInteractingWithLaptop || isInteractingWithGlass) {
+    if (
+      isInteractingWithPc ||
+      isInteractingWithRig ||
+      isInteractingWithLaptop ||
+      isInteractingWithGlass
+    ) {
       onExitLocks();
     }
     roomAudio.playWhoosh();
@@ -204,6 +214,8 @@ export function HudOverlay({
             <span className="hidden text-xs font-medium tracking-wide text-[#9ca3b2] sm:inline">
               {isInteractingWithPc
                 ? "Windows 11 OS"
+                : isInteractingWithRig
+                ? "PC Rig LCD OS"
                 : isInteractingWithLaptop
                 ? "Projects OS"
                 : isInteractingWithGlass
@@ -426,35 +438,56 @@ export function HudOverlay({
           )}
         </div>
 
-        {/* Station 2: Skills Category Dock */}
+        {/* Station 2: Skills Category Dock + Interactive PC Rig LCD Focus */}
         <div
           aria-hidden={activeStationId !== "skills"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/82 p-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:rounded-full ${
+          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:rounded-full ${
             activeStationId === "skills"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
           }`}
         >
-          {PORTFOLIO_DATA.skills.map((cat) => {
-            const active = cat.id === activeSkillCategory.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  roomAudio.playTick();
-                  onSelectSkillCategory(cat);
-                }}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-[#22d3ee]/55 bg-[#22d3ee]/20 text-[#f5f7fa]"
-                    : "border-transparent text-[#9ca3b2] hover:bg-white/5 hover:text-[#f5f7fa]"
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => {
+              roomAudio.playTick();
+              onToggleRigMode();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isInteractingWithRig
+                ? "border border-[#f87171]/45 bg-[#ef4444]/20 text-[#fecaca] hover:bg-[#ef4444]/30"
+                : "bg-[#22d3ee] text-[#050507] hover:bg-[#67e8f9]"
+            }`}
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            <span>
+              {isInteractingWithRig ? "Exit PC Rig (Esc)" : "Interact with PC Rig"}
+            </span>
+          </button>
+
+          {isInteractingWithRig && renderZoomPill()}
+
+          {!isInteractingWithRig &&
+            PORTFOLIO_DATA.skills.map((cat) => {
+              const active = cat.id === activeSkillCategory.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    roomAudio.playTick();
+                    onSelectSkillCategory(cat);
+                  }}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[#22d3ee]/55 bg-[#22d3ee]/20 text-[#f5f7fa]"
+                      : "border-transparent text-[#9ca3b2] hover:bg-white/5 hover:text-[#f5f7fa]"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
           <button
             type="button"
             onClick={() => handleJumpStation(0.66)}

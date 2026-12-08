@@ -33,8 +33,11 @@ interface RoomSceneProps {
   isNearMonitor: boolean;
   isNearLaptop: boolean;
   isInteractingWithPc: boolean;
+  isInteractingWithRig: boolean;
   isInteractingWithLaptop: boolean;
+  isInteractingWithGlass: boolean;
   onEnterPcMode: () => void;
+  onEnterRigMode: () => void;
   onEnterLaptopMode: () => void;
   onEnterGlassMode: () => void;
   onShadersCompiled?: () => void;
@@ -102,8 +105,11 @@ export function RoomScene({
   isNearMonitor,
   isNearLaptop,
   isInteractingWithPc,
+  isInteractingWithRig,
   isInteractingWithLaptop,
+  isInteractingWithGlass,
   onEnterPcMode,
+  onEnterRigMode,
   onEnterLaptopMode,
   onEnterGlassMode,
   onShadersCompiled,
@@ -759,7 +765,7 @@ export function RoomScene({
       <pointLight ref={deskBackKeyRef} position={[0.0, 1.85, -3.1]} intensity={4.4} distance={7.5} decay={1.9} color="#22d3ee" />
       <pointLight position={[0.72, 1.92, -1.32]} intensity={2.9} distance={5.8} decay={1.9} color="#7dd3fc" />
       <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.2} distance={5.5} decay={1.9} color="#bae6fd" />
-      <pointLight ref={holoGlassLightRef} position={[2.6, 2.2, -1.35]} intensity={5.4} distance={6.8} decay={1.9} color="#38bdf8" />
+      <pointLight ref={holoGlassLightRef} position={[2.8, 2.9, -1.35]} intensity={3.6} distance={6.8} decay={1.9} color="#38bdf8" />
 
       {/* ==================== ARCHITECTURAL SHELL ==================== */}
       <mesh position={[0, 0, 1.0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -1962,8 +1968,8 @@ export function RoomScene({
           </group>
         </group>
 
-        {/* Compact Bladeless Desk Cooling Air-Purifier Tower (Front-Right of Desk) */}
-        <group position={[0.8, 0.785, -1.66]}>
+        {/* Compact Bladeless Desk Cooling Air-Purifier Tower (Back-Right Desk Corner) */}
+        <group position={[1.68, 0.785, -2.26]}>
           <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.16, 0.16]} />
             <meshBasicMaterial map={assets.shadowTex} transparent opacity={0.6} depthWrite={false} />
@@ -2309,7 +2315,11 @@ export function RoomScene({
       </group>
 
       {/* ==================== STATION 2: HYPER-DETAILED PC TOWER (RIGHT DESK) ==================== */}
-      <PcTower activeSkillCategory={activeSkillCategory} />
+      <PcTower
+        activeSkillCategory={activeSkillCategory}
+        isInteractingWithRig={isInteractingWithRig}
+        onEnterRigMode={onEnterRigMode}
+      />
 
       {/* ==================== STATION 3: SLEEK OPEN LAPTOP (LEFT DESK — PROJECTS) ==================== */}
       <group position={[-1.18, 0.788, -1.84]} rotation={[0, 0.48, 0]}>
@@ -2509,45 +2519,55 @@ export function RoomScene({
           />
         </mesh>
 
-        {/* Translucent Floating Holographic Glass Sheet (lightweight material — zero transmission) */}
+        {/* Translucent Floating Holographic Glass Sheet (glare-free tinted edge-lit glass) */}
         <mesh position={[0, 0, 0.058]}>
           <boxGeometry args={[2.32, 1.24, 0.014]} />
           <meshStandardMaterial
-            color="#0e2a45"
+            color="#071a30"
             transparent
-            opacity={0.22}
-            roughness={0.08}
-            metalness={0.88}
+            opacity={0.16}
+            roughness={0.68}
+            metalness={0.18}
           />
         </mesh>
 
-        {/* Live Projected Wesker Neuron & Paginated Certificates Screen */}
+        {/* Live Projected Wesker Neuron & Paginated Certificates Screen (glare-free unlit holo projection) */}
         <mesh
           position={[0, 0, 0.068]}
+          visible={!isInteractingWithGlass}
           onClick={(e) => {
-            e.stopPropagation();
-            onEnterGlassMode();
+            if (!isInteractingWithGlass) {
+              e.stopPropagation();
+              onEnterGlassMode();
+            }
           }}
           onPointerOver={(e) => {
-            e.stopPropagation();
-            document.body.style.cursor = "pointer";
+            if (!isInteractingWithGlass) {
+              e.stopPropagation();
+              document.body.style.cursor = "pointer";
+            }
           }}
           onPointerOut={() => {
             document.body.style.cursor = "auto";
           }}
         >
           <planeGeometry args={[2.24, 1.12]} />
-          <meshStandardMaterial
+          <meshBasicMaterial
             map={weskerGlassTex}
-            emissiveMap={weskerGlassTex}
-            emissive="#ffffff"
-            emissiveIntensity={1.12}
             transparent
-            opacity={0.97}
+            opacity={0.96}
             depthWrite={false}
-            roughness={0.14}
+            toneMapped={false}
           />
         </mesh>
+
+        {/* Interactive DOM Holographic Glass Overlay mounted when focused */}
+        <ScreenOsSync
+          id="glass"
+          active={isInteractingWithGlass}
+          distanceFactor={0.8}
+          position={[0, 0, 0.072]}
+        />
 
         {/* Right Flanking Hovering Cyan Octahedron Trophy */}
         <group position={[1.34, 0.22, 0.14]}>

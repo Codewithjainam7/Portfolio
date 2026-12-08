@@ -8,6 +8,8 @@ import * as THREE from "three";
 import { ProjectItem, SkillCategory } from "@/data/portfolio";
 import { type WeskerContextHooks } from "@/lib/weskerEngine";
 import { LaptopProjectsOs } from "../os/LaptopProjectsOs";
+import { PcRigOs } from "../os/PcRigOs";
+import { WeskerHoloGlassOs } from "../os/WeskerHoloGlassOs";
 import { WindowsDesktop } from "../os/WindowsDesktop";
 import { CameraRig } from "./CameraRig";
 import { screenSync } from "./MonitorOsPortal";
@@ -15,14 +17,18 @@ import { RoomScene } from "./RoomScene";
 
 interface ExperienceProps {
   activeSkillCategory: SkillCategory;
+  onSelectSkillCategory: (cat: SkillCategory) => void;
   selectedProject: ProjectItem;
   onSelectProject: (project: ProjectItem) => void;
   onOpenBreakdown: (project: ProjectItem) => void;
   isNearMonitor: boolean;
   isNearLaptop: boolean;
   isInteractingWithPc: boolean;
+  isInteractingWithRig: boolean;
   isInteractingWithLaptop: boolean;
+  isInteractingWithGlass: boolean;
   onEnterPcMode: () => void;
+  onEnterRigMode: () => void;
   onEnterLaptopMode: () => void;
   onEnterGlassMode: () => void;
   weskerHooks?: WeskerContextHooks;
@@ -31,14 +37,18 @@ interface ExperienceProps {
 
 export default function Experience({
   activeSkillCategory,
+  onSelectSkillCategory,
   selectedProject,
   onSelectProject,
   onOpenBreakdown,
   isNearMonitor,
   isNearLaptop,
   isInteractingWithPc,
+  isInteractingWithRig,
   isInteractingWithLaptop,
+  isInteractingWithGlass,
   onEnterPcMode,
+  onEnterRigMode,
   onEnterLaptopMode,
   onEnterGlassMode,
   weskerHooks,
@@ -51,9 +61,17 @@ export default function Experience({
   const monitorOuterRef = useRef<HTMLDivElement>(null);
   const monitorInnerRef = useRef<HTMLDivElement>(null);
 
+  const pcRigHostRef = useRef<HTMLDivElement>(null);
+  const pcRigOuterRef = useRef<HTMLDivElement>(null);
+  const pcRigInnerRef = useRef<HTMLDivElement>(null);
+
   const laptopHostRef = useRef<HTMLDivElement>(null);
   const laptopOuterRef = useRef<HTMLDivElement>(null);
   const laptopInnerRef = useRef<HTMLDivElement>(null);
+
+  const glassHostRef = useRef<HTMLDivElement>(null);
+  const glassOuterRef = useRef<HTMLDivElement>(null);
+  const glassInnerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     screenSync.attach(
@@ -63,14 +81,28 @@ export default function Experience({
       monitorInnerRef.current
     );
     screenSync.attach(
+      "pcRig",
+      pcRigHostRef.current,
+      pcRigOuterRef.current,
+      pcRigInnerRef.current
+    );
+    screenSync.attach(
       "laptop",
       laptopHostRef.current,
       laptopOuterRef.current,
       laptopInnerRef.current
     );
+    screenSync.attach(
+      "glass",
+      glassHostRef.current,
+      glassOuterRef.current,
+      glassInnerRef.current
+    );
     return () => {
       screenSync.attach("monitor", null, null, null);
+      screenSync.attach("pcRig", null, null, null);
       screenSync.attach("laptop", null, null, null);
+      screenSync.attach("glass", null, null, null);
     };
   }, []);
 
@@ -117,8 +149,11 @@ export default function Experience({
             isNearMonitor={isNearMonitor}
             isNearLaptop={isNearLaptop}
             isInteractingWithPc={isInteractingWithPc}
+            isInteractingWithRig={isInteractingWithRig}
             isInteractingWithLaptop={isInteractingWithLaptop}
+            isInteractingWithGlass={isInteractingWithGlass}
             onEnterPcMode={onEnterPcMode}
+            onEnterRigMode={onEnterRigMode}
             onEnterLaptopMode={onEnterLaptopMode}
             onEnterGlassMode={onEnterGlassMode}
             onShadersCompiled={onShadersCompiled}
@@ -201,6 +236,75 @@ export default function Experience({
                 onOpenBreakdown={onOpenBreakdown}
                 isInteracting={isInteractingWithLaptop}
                 onRequestInteract={onEnterLaptopMode}
+                weskerHooks={weskerHooks}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Station 2 PC Case Internal LCD OS DOM Layer — Mounted ONLY when focused */}
+      <div
+        ref={pcRigHostRef}
+        style={{ opacity: 0, transition: "opacity 160ms ease" }}
+        className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+      >
+        <div
+          ref={pcRigOuterRef}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            transformStyle: "preserve-3d",
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            ref={pcRigInnerRef}
+            style={{
+              position: "absolute",
+              pointerEvents: isInteractingWithRig ? "auto" : "none",
+            }}
+          >
+            {isInteractingWithRig && (
+              <PcRigOs
+                activeSkillCategory={activeSkillCategory}
+                onSelectSkillCategory={onSelectSkillCategory}
+                isInteracting={isInteractingWithRig}
+                onRequestInteract={onEnterRigMode}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Station 4 Wesker Holographic Glass Interactive DOM Layer — Mounted ONLY when focused */}
+      <div
+        ref={glassHostRef}
+        style={{ opacity: 0, transition: "opacity 160ms ease" }}
+        className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+      >
+        <div
+          ref={glassOuterRef}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            transformStyle: "preserve-3d",
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            ref={glassInnerRef}
+            style={{
+              position: "absolute",
+              pointerEvents: isInteractingWithGlass ? "auto" : "none",
+            }}
+          >
+            {isInteractingWithGlass && (
+              <WeskerHoloGlassOs
+                isInteracting={isInteractingWithGlass}
+                onRequestInteract={onEnterGlassMode}
                 weskerHooks={weskerHooks}
               />
             )}

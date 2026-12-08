@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import React, { useRef } from "react";
 import * as THREE from "three";
 
-export type ScreenOverlayId = "monitor" | "laptop";
+export type ScreenOverlayId = "monitor" | "pcRig" | "laptop" | "glass";
 
 interface ScreenDomNodes {
   host: HTMLDivElement | null;
@@ -15,7 +15,9 @@ interface ScreenDomNodes {
 class ScreenSyncRegistry {
   private targets: Record<ScreenOverlayId, ScreenDomNodes> = {
     monitor: { host: null, outer: null, inner: null },
+    pcRig: { host: null, outer: null, inner: null },
     laptop: { host: null, outer: null, inner: null },
+    glass: { host: null, outer: null, inner: null },
   };
 
   public attach(

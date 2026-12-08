@@ -22,8 +22,8 @@ const RAIL_KEYFRAMES: KeyframeNode[] = [
   { progress: 0.25, position: [0.0, 1.34, -0.74], lookAt: [0.0, 1.32, -2.38] },
   // Sweep smoothly toward Right PC Tower
   { progress: 0.36, position: [0.32, 1.26, -1.0], lookAt: [0.78, 1.2, -2.18] },
-  // Station 2: Tempered-Glass PC Tower on Right (Zoom into GPU/AIO/Skills LCD)
-  { progress: 0.45, position: [0.44, 1.12, -1.38], lookAt: [1.34, 1.09, -1.96] },
+  // Station 2: Tempered-Glass PC Tower on Right (Clear view of GPU/AIO & Skills LCD)
+  { progress: 0.45, position: [0.42, 1.09, -1.36], lookAt: [1.34, 1.03, -1.96] },
   // Glide cleanly across desk toward Left Open Laptop
   { progress: 0.56, position: [-0.22, 1.24, -0.95], lookAt: [-0.62, 1.08, -2.08] },
   // Station 3: Sleek Open Laptop on Left (Zoom straight onto Projects OS Display)
@@ -134,6 +134,7 @@ export function CameraRig() {
   const swayXRef = useRef(0);
   const swayYRef = useRef(0);
   const pcBlendRef = useRef(0);
+  const rigBlendRef = useRef(0);
   const laptopBlendRef = useRef(0);
   const glassBlendRef = useRef(0);
   const initializedRef = useRef(false);
@@ -145,10 +146,12 @@ export function CameraRig() {
     dampedLook: new THREE.Vector3(0, 1.48, 2.8),
     pcPos: new THREE.Vector3(0, 1.32, -0.8),
     pcLook: new THREE.Vector3(0, 1.32, -2.38),
+    rigPos: new THREE.Vector3(0.715, 0.96, -1.615),
+    rigLook: new THREE.Vector3(1.268, 0.935, -1.89),
     laptopPos: new THREE.Vector3(-0.88, 1.07, -1.34),
     laptopLook: new THREE.Vector3(-1.21, 0.92, -1.89),
-    glassPos: new THREE.Vector3(1.88, 1.98, -1.35),
-    glassLook: new THREE.Vector3(3.88, 1.98, -1.35),
+    glassPos: new THREE.Vector3(1.66, 1.94, -1.35),
+    glassLook: new THREE.Vector3(3.88, 1.96, -1.35),
     zoomTmpPos: new THREE.Vector3(),
     forward: new THREE.Vector3(),
     right: new THREE.Vector3(),
@@ -177,6 +180,12 @@ export function CameraRig() {
       7.0,
       delta
     );
+    rigBlendRef.current = THREE.MathUtils.damp(
+      rigBlendRef.current,
+      scrollStore.rigModeLocked ? 1 : 0,
+      7.0,
+      delta
+    );
     laptopBlendRef.current = THREE.MathUtils.damp(
       laptopBlendRef.current,
       scrollStore.laptopModeLocked ? 1 : 0,
@@ -192,6 +201,7 @@ export function CameraRig() {
 
     const anyLock =
       scrollStore.pcModeLocked ||
+      scrollStore.rigModeLocked ||
       scrollStore.laptopModeLocked ||
       scrollStore.glassModeLocked;
     if (!anyLock) {
@@ -237,6 +247,7 @@ export function CameraRig() {
     if (
       isPortrait &&
       pcBlendRef.current < 0.5 &&
+      rigBlendRef.current < 0.5 &&
       laptopBlendRef.current < 0.5 &&
       glassBlendRef.current < 0.5
     ) {
@@ -251,6 +262,7 @@ export function CameraRig() {
 
     const lockAmount = Math.max(
       pcBlendRef.current,
+      rigBlendRef.current,
       laptopBlendRef.current,
       glassBlendRef.current
     );
@@ -288,6 +300,14 @@ export function CameraRig() {
         .lerp(scratch.pcLook, zoomLerp);
       scratch.targetPos.lerp(scratch.zoomTmpPos, pcBlendRef.current);
       scratch.targetLook.lerp(scratch.pcLook, pcBlendRef.current);
+    }
+
+    if (rigBlendRef.current > 0.001) {
+      scratch.zoomTmpPos
+        .copy(scratch.rigPos)
+        .lerp(scratch.rigLook, zoomLerp * 0.72);
+      scratch.targetPos.lerp(scratch.zoomTmpPos, rigBlendRef.current);
+      scratch.targetLook.lerp(scratch.rigLook, rigBlendRef.current);
     }
 
     if (laptopBlendRef.current > 0.001) {

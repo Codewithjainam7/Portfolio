@@ -12,6 +12,7 @@ class ScrollControllerStore {
   public pointerX = 0;
   public pointerY = 0;
   public pcModeLocked = false;
+  public rigModeLocked = false;
   public laptopModeLocked = false;
   public glassModeLocked = false;
   public isSoundActive = false;
@@ -41,16 +42,21 @@ class ScrollControllerStore {
 
   public scrollToProgress(progress: number, immediate = false): void {
     const clamped = Math.max(0, Math.min(1, progress));
+    this.targetProgress = clamped;
     if (!this.lenis || typeof document === "undefined") {
-      this.targetProgress = clamped;
       return;
     }
     const maxScroll = Math.max(
       1,
       document.documentElement.scrollHeight - window.innerHeight
     );
-    this.lenis.scrollTo(clamped * maxScroll, {
+    const targetY = clamped * maxScroll;
+    if (immediate) {
+      window.scrollTo({ top: targetY, behavior: "auto" });
+    }
+    this.lenis.scrollTo(targetY, {
       immediate,
+      force: true,
       duration: immediate ? 0 : 1.7,
       easing: (t: number) => 1 - Math.pow(1 - t, 4),
     });
@@ -62,6 +68,7 @@ class ScrollControllerStore {
     this.velocity = 0;
     this.signedVelocity = 0;
     this.pcModeLocked = false;
+    this.rigModeLocked = false;
     this.laptopModeLocked = false;
     this.glassModeLocked = false;
     this.lastKeyPulseTime = -10;

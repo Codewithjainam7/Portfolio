@@ -1,6 +1,8 @@
 import { RoomMoodMode, scrollStore } from "./scrollState";
 
 export type FanSpeedLevel = 0 | 1 | 2 | 3;
+export type PcFanCurveMode = "quiet" | "balanced" | "turbo";
+export type PcRgbMode = "spectrum" | "cyan" | "violet";
 
 export interface RoomDeviceState {
   moodMode: RoomMoodMode;
@@ -10,6 +12,8 @@ export interface RoomDeviceState {
   acOn: boolean;
   acTemp: number;
   fanSpeed: FanSpeedLevel;
+  pcFanMode: PcFanCurveMode;
+  pcRgbMode: PcRgbMode;
   soundOn: boolean;
   doorLockedOpen: boolean | null;
   screenZoom: number;
@@ -30,6 +34,8 @@ class RoomControlStore {
     acOn: true,
     acTemp: 22,
     fanSpeed: 2,
+    pcFanMode: "balanced",
+    pcRgbMode: "spectrum",
     soundOn: false,
     doorLockedOpen: null,
     screenZoom: 1.0,

@@ -5,15 +5,19 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { SkillCategory } from "@/data/portfolio";
+import { roomControlStore } from "@/lib/roomControlStore";
 import {
   createBrushedMetalMaps,
   createContactShadowTexture,
   createMotherboardPcbTexture,
 } from "./pbrMaterials";
 import { createPcLcdSkillsTexture } from "./proceduralTextures";
+import { ScreenOsSync } from "./MonitorOsPortal";
 
 interface PcTowerProps {
   activeSkillCategory: SkillCategory;
+  isInteractingWithRig?: boolean;
+  onEnterRigMode?: () => void;
   position?: [number, number, number];
   rotation?: [number, number, number];
 }
@@ -75,7 +79,9 @@ function SpinningFan({
 
   useFrame((_, rawDelta) => {
     if (rotorRef.current) {
-      rotorRef.current.rotation.z -= Math.min(rawDelta, 0.05) * speed;
+      const fanMode = roomControlStore.getState().pcFanMode;
+      const mult = fanMode === "turbo" ? 2.1 : fanMode === "balanced" ? 1.0 : 0.55;
+      rotorRef.current.rotation.z -= Math.min(rawDelta, 0.05) * speed * mult;
     }
   });
 
@@ -124,6 +130,8 @@ function SpinningFan({
 
 export function PcTower({
   activeSkillCategory,
+  isInteractingWithRig = false,
+  onEnterRigMode,
   position = [1.38, 1.09, -1.96],
   rotation = [0, 0.46, 0],
 }: PcTowerProps) {
@@ -232,7 +240,7 @@ export function PcTower({
     const dummy = new THREE.Object3D();
     if (gpuFinsRef.current) {
       for (let i = 0; i < 28; i++) {
-        dummy.position.set(0.02, -0.018, -0.15 + i * 0.0112);
+        dummy.position.set(0.02, 0.002, -0.15 + i * 0.0112);
         dummy.updateMatrix();
         gpuFinsRef.current.setMatrixAt(i, dummy.matrix);
       }
@@ -253,10 +261,17 @@ export function PcTower({
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    const rgbMode = roomControlStore.getState().pcRgbMode;
     ramMatRefs.current.forEach((mat, idx) => {
       if (!mat) return;
-      const mix = 0.5 + 0.5 * Math.sin(t * 2.2 + idx * 0.9);
-      mat.emissive.copy(colorA).lerp(colorB, mix);
+      if (rgbMode === "cyan") {
+        mat.emissive.copy(colorA);
+      } else if (rgbMode === "violet") {
+        mat.emissive.copy(colorB);
+      } else {
+        const mix = 0.5 + 0.5 * Math.sin(t * 2.2 + idx * 0.9);
+        mat.emissive.copy(colorA).lerp(colorB, mix);
+      }
       mat.color.copy(mat.emissive);
     });
   });
@@ -387,17 +402,17 @@ export function PcTower({
         <meshStandardMaterial color="#232c3f" roughness={0.26} metalness={0.9} />
       </mesh>
 
-      {/* ==================== PSU SHROUD + VISIBLE PSU + SKILLS LCD ==================== */}
+      {/* ==================== PSU SHROUD + VISIBLE PSU + INTERACTIVE SKILLS LCD ==================== */}
       <RoundedBox
-        args={[0.26, 0.135, 0.49]}
+        args={[0.26, 0.09, 0.49]}
         radius={0.006}
         smoothness={2}
-        position={[0.01, -0.205, 0]}
+        position={[0.01, -0.228, 0]}
       >
         <meshStandardMaterial color="#141925" roughness={0.4} metalness={0.72} />
       </RoundedBox>
       {/* Glowing ARGB Shroud Accent Bar (tucked cleanly along inner PSU shelf behind Skills LCD) */}
-      <mesh position={[-0.088, -0.135, 0]}>
+      <mesh position={[-0.088, -0.18, 0]}>
         <boxGeometry args={[0.008, 0.006, 0.44]} />
         <meshStandardMaterial
           color="#8b5cf6"
@@ -407,31 +422,53 @@ export function PcTower({
         />
       </mesh>
       {/* Ventilated PSU Rear Cutout Badge */}
-      <mesh position={[-0.121, -0.205, -0.17]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[0.11, 0.07]} />
+      <mesh position={[-0.121, -0.228, -0.17]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.11, 0.06]} />
         <meshStandardMaterial color="#1e293b" roughness={0.35} metalness={0.85} />
       </mesh>
 
-      {/* In-Case Skills LCD Panel (mounted proudly clear of PSU shroud lightbar to eliminate clipping) */}
-      <group position={[-0.132, -0.198, 0.015]} rotation={[0, -Math.PI / 2, 0]}>
+      {/* In-Case Interactive Skills & Telemetry LCD Panel (mounted cleanly above bottom bezel with zero cutoff) */}
+      <group position={[-0.132, -0.156, 0.015]} rotation={[0, -Math.PI / 2, 0]}>
         <RoundedBox
-          args={[0.355, 0.21, 0.012]}
+          args={[0.356, 0.19, 0.012]}
           radius={0.005}
           smoothness={2}
           position={[0, 0, -0.007]}
         >
           <meshStandardMaterial color="#141925" roughness={0.28} metalness={0.86} />
         </RoundedBox>
-        <mesh>
-          <planeGeometry args={[0.335, 0.192]} />
+        <mesh
+          onClick={(e) => {
+            if (!isInteractingWithRig && onEnterRigMode) {
+              e.stopPropagation();
+              onEnterRigMode();
+            }
+          }}
+          onPointerOver={(e) => {
+            if (onEnterRigMode) {
+              e.stopPropagation();
+              document.body.style.cursor = "pointer";
+            }
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = "auto";
+          }}
+        >
+          <planeGeometry args={[0.34, 0.175]} />
           <meshStandardMaterial
             map={pcLcdTex}
             emissiveMap={pcLcdTex}
             emissive="#ffffff"
-            emissiveIntensity={1.15}
-            roughness={0.22}
+            emissiveIntensity={1.18}
+            roughness={0.35}
           />
         </mesh>
+        <ScreenOsSync
+          id="pcRig"
+          active={isInteractingWithRig}
+          distanceFactor={0.25}
+          position={[0, 0, 0.005]}
+        />
       </group>
 
       {/* ==================== FLAGSHIP ATX MOTHERBOARD & VRM/M.2 ARMOR ==================== */}
@@ -583,7 +620,7 @@ export function PcTower({
       ))}
 
       {/* ==================== FLAGSHIP 3.5-SLOT FINNED GPU + COPPER HEATPIPES + ANTI-SAG ==================== */}
-      <group position={[0.02, -0.018, -0.02]}>
+      <group position={[0.02, 0.002, -0.02]}>
         {/* Anodized Slotted Backplate + Core X-Bracket */}
         <RoundedBox
           args={[0.165, 0.008, 0.35]}
@@ -698,7 +735,7 @@ export function PcTower({
           roughness={0.28}
           metalness={0.18}
           transparent
-          opacity={0.1}
+          opacity={0.055}
         />
       </mesh>
       <mesh position={[-0.149, 0.282, 0]}>

@@ -16,6 +16,7 @@ export interface WeskerContextHooks {
   onSetMood?: (mode: RoomMoodMode) => void;
   onJumpToStation?: (progress: number) => void;
   onFocusPc?: () => void;
+  onFocusRig?: () => void;
   onFocusLaptop?: () => void;
   onFocusHoloGlass?: () => void;
   onExitFocus?: () => void;
@@ -226,6 +227,10 @@ export function runWeskerCommand(
       hooks.onFocusHoloGlass();
       actions.push("focus:glass");
       replies.push("Focusing camera on Wesker Holographic Glass Screen.");
+    } else if (/(rig|tower|cabinet)/.test(cmd) && /(focus|open|zoom)/.test(cmd) && hooks?.onFocusRig) {
+      hooks.onFocusRig();
+      actions.push("focus:rig");
+      replies.push("Focusing camera on PC Cabinet Internal LCD & Telemetry.");
     } else if (/(pc|desktop|monitor)/.test(cmd) && /(focus|open)/.test(cmd) && hooks?.onFocusPc) {
       hooks.onFocusPc();
       actions.push("focus:pc");
