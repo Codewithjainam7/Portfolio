@@ -282,21 +282,21 @@ export function PcTower({
         decay={1}
         color="#e0f2fe"
       />
-      <mesh position={[-0.125, 0.28, 0]}>
-        <boxGeometry args={[0.012, 0.01, 0.44]} />
+      <mesh position={[-0.105, 0.282, 0]}>
+        <boxGeometry args={[0.008, 0.008, 0.4]} />
         <meshStandardMaterial
           color="#f8fafc"
           emissive="#38bdf8"
-          emissiveIntensity={1.2}
+          emissiveIntensity={0.85}
           toneMapped={false}
         />
       </mesh>
-      <mesh position={[-0.125, -0.02, 0.236]}>
-        <boxGeometry args={[0.01, 0.48, 0.01]} />
+      <mesh position={[-0.105, -0.015, 0.224]}>
+        <boxGeometry args={[0.008, 0.44, 0.008]} />
         <meshStandardMaterial
           color="#f8fafc"
           emissive="#a5f3fc"
-          emissiveIntensity={0.95}
+          emissiveIntensity={0.75}
           toneMapped={false}
         />
       </mesh>
@@ -396,13 +396,13 @@ export function PcTower({
       >
         <meshStandardMaterial color="#141925" roughness={0.4} metalness={0.72} />
       </RoundedBox>
-      {/* Glowing ARGB Shroud Accent Bar */}
-      <mesh position={[-0.12, -0.14, 0]}>
-        <boxGeometry args={[0.006, 0.008, 0.45]} />
+      {/* Glowing ARGB Shroud Accent Bar (tucked cleanly along inner PSU shelf behind Skills LCD) */}
+      <mesh position={[-0.088, -0.135, 0]}>
+        <boxGeometry args={[0.008, 0.006, 0.44]} />
         <meshStandardMaterial
           color="#8b5cf6"
           emissive="#8b5cf6"
-          emissiveIntensity={1.65}
+          emissiveIntensity={1.05}
           toneMapped={false}
         />
       </mesh>
@@ -412,24 +412,24 @@ export function PcTower({
         <meshStandardMaterial color="#1e293b" roughness={0.35} metalness={0.85} />
       </mesh>
 
-      {/* In-Case Skills LCD Panel */}
-      <group position={[-0.124, -0.202, 0.02]} rotation={[0, -Math.PI / 2, 0]}>
+      {/* In-Case Skills LCD Panel (mounted proudly clear of PSU shroud lightbar to eliminate clipping) */}
+      <group position={[-0.132, -0.198, 0.015]} rotation={[0, -Math.PI / 2, 0]}>
         <RoundedBox
-          args={[0.35, 0.21, 0.014]}
+          args={[0.355, 0.21, 0.012]}
           radius={0.005}
           smoothness={2}
-          position={[0, 0, -0.008]}
+          position={[0, 0, -0.007]}
         >
-          <meshStandardMaterial color="#1b2233" roughness={0.25} metalness={0.88} />
+          <meshStandardMaterial color="#141925" roughness={0.28} metalness={0.86} />
         </RoundedBox>
         <mesh>
-          <planeGeometry args={[0.33, 0.192]} />
+          <planeGeometry args={[0.335, 0.192]} />
           <meshStandardMaterial
             map={pcLcdTex}
             emissiveMap={pcLcdTex}
             emissive="#ffffff"
             emissiveIntensity={1.15}
-            roughness={0.16}
+            roughness={0.22}
           />
         </mesh>
       </group>

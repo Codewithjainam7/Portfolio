@@ -2,9 +2,10 @@
 
 import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { PORTFOLIO_DATA, ProjectItem, SkillCategory } from "@/data/portfolio";
+import { PORTFOLIO_DATA, SkillCategory } from "@/data/portfolio";
+import { roomControlStore } from "@/lib/roomControlStore";
 import { scrollStore } from "@/lib/scrollState";
 import { BedroomProps } from "./BedroomProps";
 import { ScreenOsSync } from "./MonitorOsPortal";
@@ -18,24 +19,24 @@ import {
   createSteamPuffTexture,
 } from "./pbrMaterials";
 import {
-  createExperiencePlaqueTexture,
+  createAcDisplayTexture,
   createFloorTileTexture,
   createLaptopKeyboardTexture,
-  createLaptopProjectsTexture,
   createTerminalContactTexture,
-  createUltrawideIntroTexture,
   createWallArtTexture,
+  createWeskerHoloGlassTexture,
+  createWindowsStandbyTexture,
 } from "./proceduralTextures";
 
 interface RoomSceneProps {
   activeSkillCategory: SkillCategory;
-  selectedProject: ProjectItem;
   isNearMonitor: boolean;
   isNearLaptop: boolean;
   isInteractingWithPc: boolean;
   isInteractingWithLaptop: boolean;
   onEnterPcMode: () => void;
   onEnterLaptopMode: () => void;
+  onEnterGlassMode: () => void;
   onShadersCompiled?: () => void;
 }
 
@@ -98,15 +99,25 @@ export function ShaderCompiler({
 
 export function RoomScene({
   activeSkillCategory,
-  selectedProject,
   isNearMonitor,
   isNearLaptop,
   isInteractingWithPc,
   isInteractingWithLaptop,
   onEnterPcMode,
   onEnterLaptopMode,
+  onEnterGlassMode,
   onShadersCompiled,
 }: RoomSceneProps) {
+  const [deviceState, setDeviceState] = useState(() =>
+    roomControlStore.getState()
+  );
+
+  useEffect(() => {
+    return roomControlStore.subscribe((next) => {
+      setDeviceState(next);
+    });
+  }, []);
+
   const doorHingeRef = useRef<THREE.Group>(null);
   const doorHandlePivotRef = useRef<THREE.Group>(null);
   const doorSlabRef = useRef<THREE.Mesh>(null);
@@ -136,8 +147,14 @@ export function RoomScene({
   const monitorBiasMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const dustPointsRef = useRef<THREE.Points>(null);
   const deskSpotRef = useRef<THREE.SpotLight>(null);
+  const ambientLightRef = useRef<THREE.AmbientLight>(null);
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const deskBackKeyRef = useRef<THREE.PointLight>(null);
+  const holoGlassLightRef = useRef<THREE.PointLight>(null);
+  const ceilingFanRef = useRef<THREE.Group>(null);
+  const fanVelRef = useRef(0);
+  const acVaneRef = useRef<THREE.Mesh>(null);
+  const neuronCoreMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const animScratchRef = useRef({
     dummy: new THREE.Object3D(),
@@ -168,7 +185,8 @@ export function RoomScene({
   }, [spotTarget]);
 
   const assets = useMemo(() => {
-    const ultrawideTex = createUltrawideIntroTexture();
+    const monitorStandbyTex = createWindowsStandbyTexture("monitor");
+    const laptopStandbyTex = createWindowsStandbyTexture("laptop");
     const floorTex = createFloorTileTexture();
     const laptopKeyboardTex = createLaptopKeyboardTexture();
     const wallArtLeft = createWallArtTexture(0);
@@ -176,9 +194,6 @@ export function RoomScene({
     const terminalTex = createTerminalContactTexture(
       PORTFOLIO_DATA.profile.email,
       PORTFOLIO_DATA.profile.availability
-    );
-    const expTextures = PORTFOLIO_DATA.experience.map((item) =>
-      createExperiencePlaqueTexture(item)
     );
 
     const cableGeo = createCoiledCableGeometry();
@@ -213,13 +228,13 @@ export function RoomScene({
     });
 
     return {
-      ultrawideTex,
+      monitorStandbyTex,
+      laptopStandbyTex,
       floorTex,
       laptopKeyboardTex,
       wallArtLeft,
       wallArtRight,
       terminalTex,
-      expTextures,
       cableGeo,
       dustGeo,
       dustMat,
@@ -232,34 +247,67 @@ export function RoomScene({
     };
   }, []);
 
-  // Reactive Laptop screen texture for Station 3 (Projects)
-  const laptopTex = useMemo(() => {
-    const idx = Math.max(
-      0,
-      PORTFOLIO_DATA.projects.findIndex((p) => p.id === selectedProject.id)
-    );
-    return createLaptopProjectsTexture(
-      selectedProject,
-      idx,
-      PORTFOLIO_DATA.projects.length
-    );
-  }, [selectedProject]);
+  // Reactive Wall Split AC front digital LED readout
+  const acDisplayTex = useMemo(
+    () => createAcDisplayTexture(deviceState.acOn, deviceState.acTemp),
+    [deviceState.acOn, deviceState.acTemp]
+  );
 
   useEffect(() => {
     return () => {
-      laptopTex.dispose();
+      acDisplayTex.dispose();
     };
-  }, [laptopTex]);
+  }, [acDisplayTex]);
+
+  // Reactive Wesker Holographic Glass projection for Station 4 (unlimited paginated certs + room AI)
+  const weskerGlassTex = useMemo(() => {
+    const certs = PORTFOLIO_DATA.certificates;
+    const safeIdx = Math.max(0, deviceState.activeCertIndex % certs.length);
+    const cert = certs[safeIdx];
+    return createWeskerHoloGlassTexture({
+      certTitle: cert.title,
+      certIssuer: cert.issuer,
+      certYear: cert.year,
+      certCredentialId: cert.credentialId,
+      certCategory: cert.category,
+      certAccent: cert.accentColor,
+      certSummary: cert.summary,
+      index: safeIdx,
+      total: certs.length,
+      mood: deviceState.moodMode,
+      acOn: deviceState.acOn,
+      acTemp: deviceState.acTemp,
+      fanSpeed: deviceState.fanSpeed,
+      roomLightsOn: deviceState.roomLightsOn,
+      weskerStatus: deviceState.weskerStatus,
+      weskerReply: deviceState.weskerLastReply,
+    });
+  }, [
+    deviceState.activeCertIndex,
+    deviceState.moodMode,
+    deviceState.acOn,
+    deviceState.acTemp,
+    deviceState.fanSpeed,
+    deviceState.roomLightsOn,
+    deviceState.weskerStatus,
+    deviceState.weskerLastReply,
+  ]);
 
   useEffect(() => {
     return () => {
-      assets.ultrawideTex.dispose();
+      weskerGlassTex.dispose();
+    };
+  }, [weskerGlassTex]);
+
+  useEffect(() => {
+    return () => {
+      assets.monitorStandbyTex.dispose();
+      assets.laptopStandbyTex.dispose();
       assets.floorTex.dispose();
       assets.laptopKeyboardTex.dispose();
       assets.wallArtLeft.dispose();
       assets.wallArtRight.dispose();
       assets.terminalTex.dispose();
-      assets.expTextures.forEach((tex) => tex.dispose());
       assets.cableGeo.dispose();
       assets.dustGeo.dispose();
       assets.dustMat.dispose();
@@ -356,8 +404,12 @@ export function RoomScene({
       );
     }
 
+    const device = roomControlStore.getState();
+
     if (doorHingeRef.current) {
-      const openFactor = THREE.MathUtils.smoothstep(p, 0.025, 0.145);
+      const openFactor = device.doorLockedOpen
+        ? 1
+        : THREE.MathUtils.smoothstep(p, 0.025, 0.145);
       const targetRot = openFactor * 1.58;
       doorHingeRef.current.rotation.y = THREE.MathUtils.damp(
         doorHingeRef.current.rotation.y,
@@ -515,24 +567,77 @@ export function RoomScene({
       scratch.targetBack.copy(scratch.backViolet);
     }
 
+    const roomFactor = device.roomLightsOn ? 1 : 0.14;
+    const deskFactor = device.deskLightOn ? 1 : 0.12;
+
     if (hemiLightRef.current) {
       hemiLightRef.current.color.lerp(scratch.targetSky, Math.min(delta * 5.0, 1));
+      hemiLightRef.current.intensity = THREE.MathUtils.damp(
+        hemiLightRef.current.intensity,
+        0.7 * roomFactor,
+        5.0,
+        delta
+      );
+    }
+    if (ambientLightRef.current) {
+      ambientLightRef.current.intensity = THREE.MathUtils.damp(
+        ambientLightRef.current.intensity,
+        0.5 * roomFactor,
+        5.0,
+        delta
+      );
+    }
+    if (deskSpotRef.current) {
+      deskSpotRef.current.intensity = THREE.MathUtils.damp(
+        deskSpotRef.current.intensity,
+        22 * deskFactor,
+        5.0,
+        delta
+      );
     }
     if (deskBackKeyRef.current) {
       deskBackKeyRef.current.color.lerp(scratch.targetBack, Math.min(delta * 5.0, 1));
+      deskBackKeyRef.current.intensity = THREE.MathUtils.damp(
+        deskBackKeyRef.current.intensity,
+        4.4 * deskFactor,
+        5.0,
+        delta
+      );
+    }
+    if (holoGlassLightRef.current) {
+      holoGlassLightRef.current.intensity = THREE.MathUtils.damp(
+        holoGlassLightRef.current.intensity,
+        5.4 * roomFactor,
+        5.0,
+        delta
+      );
     }
     if (monitorBiasMatRef.current) {
       monitorBiasMatRef.current.color.lerp(scratch.targetBack, Math.min(delta * 5.0, 1));
       monitorBiasMatRef.current.emissive.lerp(scratch.targetBack, Math.min(delta * 5.0, 1));
+      monitorBiasMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        monitorBiasMatRef.current.emissiveIntensity,
+        1.1 * deskFactor,
+        5.0,
+        delta
+      );
     }
 
-    // 7. Continuous 3-Axis Kinetic Desk Gyroscope
+    // 7. Wesker Desk Neuron Hologram Core (pulse & synaptic spin)
+    const weskerActive = device.weskerStatus === "speaking" || isRippling;
     if (deskGyroOuterRef.current && deskGyroMidRef.current && deskGyroCoreRef.current) {
-      deskGyroOuterRef.current.rotation.y += delta * 0.58;
-      deskGyroOuterRef.current.rotation.x = Math.sin(t * 0.6) * 0.35;
-      deskGyroMidRef.current.rotation.x += delta * 0.95;
-      deskGyroMidRef.current.rotation.z += delta * 0.35;
-      deskGyroCoreRef.current.position.y = 0.056 + Math.sin(t * 2.2) * 0.004;
+      const spinMult = weskerActive ? 2.4 : 0.72;
+      deskGyroOuterRef.current.rotation.y += delta * 0.75 * spinMult;
+      deskGyroOuterRef.current.rotation.x = Math.sin(t * 0.75) * 0.42;
+      deskGyroMidRef.current.rotation.x += delta * 1.15 * spinMult;
+      deskGyroMidRef.current.rotation.z += delta * 0.45 * spinMult;
+      deskGyroCoreRef.current.rotation.y -= delta * 1.1 * spinMult;
+      deskGyroCoreRef.current.position.y = 0.068 + Math.sin(t * 2.4) * 0.004;
+    }
+    if (neuronCoreMatRef.current) {
+      neuronCoreMatRef.current.emissiveIntensity = weskerActive
+        ? 2.1 + Math.sin(t * 10) * 0.55
+        : 1.35 + Math.sin(t * 2.2) * 0.2;
     }
 
     // 8. Studio Control Tablet Animated 10-Band EQ Telemetry Bars
@@ -557,6 +662,31 @@ export function RoomScene({
     // Whisper-quiet air-purifier turbine continuous spin on right desk edge
     if (airTurbineRef.current) {
       airTurbineRef.current.rotation.y += delta * 2.8;
+    }
+
+    // Ceiling Fan damped rotation matching Wesker fanSpeed (0..3)
+    const targetFanVel = [0, 2.8, 5.6, 9.6][device.fanSpeed] ?? 0;
+    fanVelRef.current = THREE.MathUtils.damp(
+      fanVelRef.current,
+      targetFanVel,
+      2.6,
+      delta
+    );
+    if (ceilingFanRef.current && fanVelRef.current > 0.001) {
+      ceilingFanRef.current.rotation.y += fanVelRef.current * delta;
+    }
+
+    // Split AC swing louver vane oscillation when AC is active
+    if (acVaneRef.current) {
+      const targetVane = device.acOn
+        ? -0.32 + Math.sin(t * 1.45) * 0.22
+        : 0.14;
+      acVaneRef.current.rotation.x = THREE.MathUtils.damp(
+        acVaneRef.current.rotation.x,
+        targetVane,
+        4.2,
+        delta
+      );
     }
 
     if (dustPointsRef.current) {
@@ -610,7 +740,7 @@ export function RoomScene({
 
       {/* Studio Lighting Rig — station-synced mood crossfades */}
       <hemisphereLight ref={hemiLightRef} args={["#e0f2fe", "#1e2436", 0.7]} />
-      <ambientLight intensity={0.5} color="#e2e8f0" />
+      <ambientLight ref={ambientLightRef} intensity={0.5} color="#e2e8f0" />
 
       <primitive object={spotTarget} />
       <spotLight
@@ -624,12 +754,12 @@ export function RoomScene({
         color="#f8fafc"
       />
 
-      {/* Dedicated soft key lights aimed at corridor, desk, PC internals, laptop, and trophy shelf */}
+      {/* Dedicated soft key lights aimed at corridor, desk, PC internals, laptop, and Holo Glass */}
       <pointLight position={[0, 2.45, 4.0]} intensity={5.2} distance={8} decay={1.9} color="#38bdf8" />
       <pointLight ref={deskBackKeyRef} position={[0.0, 1.85, -3.1]} intensity={4.4} distance={7.5} decay={1.9} color="#22d3ee" />
       <pointLight position={[0.72, 1.92, -1.32]} intensity={2.9} distance={5.8} decay={1.9} color="#7dd3fc" />
       <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.2} distance={5.5} decay={1.9} color="#bae6fd" />
-      <pointLight position={[2.6, 2.2, -1.35]} intensity={5.4} distance={6.8} decay={1.9} color="#a78bfa" />
+      <pointLight ref={holoGlassLightRef} position={[2.6, 2.2, -1.35]} intensity={5.4} distance={6.8} decay={1.9} color="#38bdf8" />
 
       {/* ==================== ARCHITECTURAL SHELL ==================== */}
       <mesh position={[0, 0, 1.0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -1919,35 +2049,83 @@ export function RoomScene({
           </mesh>
         ))}
 
-        {/* Continuous 3-Axis Kinetic Brass & Obsidian Desk Gyroscope */}
+        {/* Wesker Modern Desk Neuron Core Hologram */}
         <group position={[-0.56, 0.785, -2.26]}>
-          <mesh position={[0, 0.006, 0]}>
-            <cylinderGeometry args={[0.036, 0.04, 0.012, 20]} />
+          {/* Brushed Titanium Circular Pedestal */}
+          <mesh position={[0, 0.008, 0]}>
+            <cylinderGeometry args={[0.044, 0.05, 0.016, 24]} />
             <meshStandardMaterial
               color="#cbd5e1"
               map={assets.metalMaps.map}
               roughnessMap={assets.metalMaps.roughnessMap}
-              roughness={0.4}
-              metalness={0.88}
+              roughness={0.35}
+              metalness={0.9}
             />
           </mesh>
-          <mesh ref={deskGyroOuterRef} position={[0, 0.056, 0]}>
-            <torusGeometry args={[0.042, 0.0028, 10, 28]} />
-            <meshStandardMaterial color="#f59e0b" roughness={0.22} metalness={0.92} />
-          </mesh>
-          <mesh ref={deskGyroMidRef} position={[0, 0.056, 0]}>
-            <torusGeometry args={[0.031, 0.0024, 10, 24]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.2} metalness={0.94} />
-          </mesh>
-          <mesh ref={deskGyroCoreRef} position={[0, 0.056, 0]}>
-            <sphereGeometry args={[0.011, 16, 16]} />
+          {/* Base Cyan Hologram Emitter Ring */}
+          <mesh position={[0, 0.017, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.036, 0.0022, 8, 28]} />
             <meshStandardMaterial
               color="#22d3ee"
               emissive="#22d3ee"
-              emissiveIntensity={1.4}
+              emissiveIntensity={1.5}
               toneMapped={false}
             />
           </mesh>
+          {/* Outer Neural Orbit Ring */}
+          <mesh ref={deskGyroOuterRef} position={[0, 0.068, 0]}>
+            <torusGeometry args={[0.046, 0.0022, 10, 32]} />
+            <meshStandardMaterial
+              color="#38bdf8"
+              emissive="#38bdf8"
+              emissiveIntensity={1.1}
+              toneMapped={false}
+            />
+          </mesh>
+          {/* Inner Cross-Synapse Violet Ring */}
+          <mesh ref={deskGyroMidRef} position={[0, 0.068, 0]}>
+            <torusGeometry args={[0.034, 0.002, 10, 28]} />
+            <meshStandardMaterial
+              color="#a78bfa"
+              emissive="#8b5cf6"
+              emissiveIntensity={1.2}
+              toneMapped={false}
+            />
+          </mesh>
+          {/* Rotating Central Neuron Sphere + 4 Synaptic Satellite Nodes */}
+          <group ref={deskGyroCoreRef} position={[0, 0.068, 0]}>
+            <mesh>
+              <sphereGeometry args={[0.014, 18, 18]} />
+              <meshStandardMaterial
+                ref={neuronCoreMatRef}
+                color="#67e8f9"
+                emissive="#22d3ee"
+                emissiveIntensity={1.4}
+                toneMapped={false}
+              />
+            </mesh>
+            {[0, 1, 2, 3].map((nIdx) => {
+              const ang = (nIdx / 4) * Math.PI * 2;
+              return (
+                <mesh
+                  key={nIdx}
+                  position={[
+                    Math.cos(ang) * 0.034,
+                    Math.sin(ang * 2) * 0.012,
+                    Math.sin(ang) * 0.034,
+                  ]}
+                >
+                  <sphereGeometry args={[0.0042, 10, 10]} />
+                  <meshStandardMaterial
+                    color={nIdx % 2 === 0 ? "#38bdf8" : "#c4b5fd"}
+                    emissive={nIdx % 2 === 0 ? "#38bdf8" : "#a78bfa"}
+                    emissiveIntensity={1.6}
+                    toneMapped={false}
+                  />
+                </mesh>
+              );
+            })}
+          </group>
         </group>
 
         {/* Studio Control Surface Tablet with Animated 10-Band 3D EQ Telemetry */}
@@ -2091,8 +2269,8 @@ export function RoomScene({
         >
           <planeGeometry args={[1.56, 0.57]} />
           <meshStandardMaterial
-            map={assets.ultrawideTex}
-            emissiveMap={assets.ultrawideTex}
+            map={assets.monitorStandbyTex}
+            emissiveMap={assets.monitorStandbyTex}
             emissive="#ffffff"
             emissiveIntensity={0.85}
             roughness={0.2}
@@ -2184,8 +2362,8 @@ export function RoomScene({
           >
             <planeGeometry args={[0.395, 0.246]} />
             <meshStandardMaterial
-              map={laptopTex}
-              emissiveMap={laptopTex}
+              map={assets.laptopStandbyTex}
+              emissiveMap={assets.laptopStandbyTex}
               emissive="#ffffff"
               emissiveIntensity={1.08}
               roughness={0.16}
@@ -2201,49 +2379,119 @@ export function RoomScene({
         </group>
       </group>
 
-      {/* ==================== STATION 4: BACKLIT TROPHY SHELF & EXPERIENCE PLAQUES (RIGHT WALL) ==================== */}
-      <group position={[3.94, 1.98, -1.35]} rotation={[0, -Math.PI / 2, 0]}>
-        <RoundedBox args={[2.6, 1.62, 0.04]} radius={0.01} smoothness={3} position={[0, 0, -0.02]}>
+      {/* ==================== WALL SPLIT AC UNIT (BACK RIGHT WALL) ==================== */}
+      <group position={[2.05, 2.96, -3.64]}>
+        <RoundedBox args={[1.14, 0.29, 0.22]} radius={0.028} smoothness={3}>
           <meshStandardMaterial
-            color="#ffffff"
-            map={assets.walnutMaps.map}
-            bumpMap={assets.walnutMaps.bumpMap}
-            bumpScale={0.004}
-            roughnessMap={assets.walnutMaps.roughnessMap}
-            roughness={0.85}
-            metalness={0.22}
+            color="#e2e8f0"
+            roughness={0.34}
+            metalness={0.28}
           />
         </RoundedBox>
-        <mesh position={[0, 0.79, 0.01]}>
-          <boxGeometry args={[2.5, 0.02, 0.02]} />
+        {/* Top Intake Metallic Trim */}
+        <mesh position={[0, 0.146, 0]}>
+          <boxGeometry args={[1.06, 0.012, 0.16]} />
           <meshStandardMaterial
-            color="#8b5cf6"
-            emissive="#8b5cf6"
-            emissiveIntensity={1.65}
-            toneMapped={false}
+            color="#94a3b8"
+            roughness={0.42}
+            metalness={0.82}
           />
         </mesh>
-        <mesh position={[0, -0.79, 0.01]}>
-          <boxGeometry args={[2.5, 0.02, 0.02]} />
+        {/* Dark Lower Airflow Exhaust Slot */}
+        <mesh position={[0, -0.125, 0.06]}>
+          <boxGeometry args={[1.02, 0.04, 0.08]} />
+          <meshStandardMaterial color="#090d16" roughness={0.8} metalness={0.2} />
+        </mesh>
+        {/* Animated Motorized Swing Louver Blade */}
+        <mesh ref={acVaneRef} position={[0, -0.132, 0.095]}>
+          <boxGeometry args={[1.0, 0.01, 0.048]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.45} />
+        </mesh>
+        {/* Digital Front LED Temperature Fascia */}
+        <mesh position={[0.31, -0.02, 0.112]}>
+          <planeGeometry args={[0.31, 0.096]} />
           <meshStandardMaterial
-            color="#22d3ee"
-            emissive="#22d3ee"
-            emissiveIntensity={1.55}
-            toneMapped={false}
+            map={acDisplayTex}
+            emissiveMap={acDisplayTex}
+            emissive="#ffffff"
+            emissiveIntensity={deviceState.acOn ? 1.25 : 0.45}
+            roughness={0.18}
           />
         </mesh>
+      </group>
 
-        <RoundedBox args={[2.38, 0.032, 0.3]} radius={0.008} smoothness={3} position={[0, 0.08, 0.16]}>
+      {/* ==================== 5-BLADE MATTE STUDIO CEILING FAN ==================== */}
+      <group position={[0, 3.44, 0.25]}>
+        {/* Upper Canopy & Titanium Downrod */}
+        <mesh position={[0, 0.12, 0]}>
+          <cylinderGeometry args={[0.075, 0.09, 0.05, 24]} />
           <meshStandardMaterial
-            color="#cbd5e1"
+            color="#94a3b8"
             map={assets.metalMaps.map}
             roughnessMap={assets.metalMaps.roughnessMap}
-            roughness={0.5}
-            metalness={0.84}
+            roughness={0.42}
+            metalness={0.88}
           />
+        </mesh>
+        <mesh position={[0, -0.01, 0]}>
+          <cylinderGeometry args={[0.022, 0.022, 0.24, 16]} />
+          <meshStandardMaterial color="#475569" roughness={0.35} metalness={0.86} />
+        </mesh>
+
+        {/* Rotating Motor Hub & 5 Aerodynamic Pitched Blades */}
+        <group ref={ceilingFanRef} position={[0, -0.14, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.135, 0.135, 0.075, 28]} />
+            <meshStandardMaterial color="#161b26" roughness={0.35} metalness={0.82} />
+          </mesh>
+          <mesh position={[0, -0.038, 0]}>
+            <cylinderGeometry args={[0.065, 0.055, 0.018, 24]} />
+            <meshStandardMaterial
+              color="#22d3ee"
+              emissive="#22d3ee"
+              emissiveIntensity={deviceState.fanSpeed > 0 ? 1.1 : 0.22}
+              toneMapped={false}
+            />
+          </mesh>
+          {[0, 1, 2, 3, 4].map((bIdx) => {
+            const angle = (bIdx / 5) * Math.PI * 2;
+            return (
+              <group key={bIdx} rotation={[0, angle, 0]}>
+                <mesh position={[0.38, 0, 0]} rotation={[0.19, 0, 0]}>
+                  <boxGeometry args={[0.56, 0.012, 0.135]} />
+                  <meshStandardMaterial
+                    color="#1c2333"
+                    roughness={0.42}
+                    metalness={0.68}
+                  />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+      </group>
+
+      {/* ==================== STATION 4: WESKER HOLOGRAPHIC GLASS SCREEN & TROPHIES (RIGHT WALL) ==================== */}
+      <group position={[3.94, 1.98, -1.35]} rotation={[0, -Math.PI / 2, 0]}>
+        {/* Architectural Rear Spine Frame + Titanium Standoff Mounts */}
+        <RoundedBox args={[2.38, 1.28, 0.026]} radius={0.01} smoothness={3} position={[0, 0, -0.025]}>
+          <meshStandardMaterial color="#0b101b" roughness={0.55} metalness={0.7} />
         </RoundedBox>
-        <mesh position={[0, 0.06, 0.04]}>
-          <boxGeometry args={[2.28, 0.012, 0.02]} />
+        {[
+          [-1.08, 0.56],
+          [1.08, 0.56],
+          [-1.08, -0.56],
+          [1.08, -0.56],
+        ].map(([sx, sy], sIdx) => (
+          <mesh key={sIdx} position={[sx, sy, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.018, 0.02, 0.075, 16]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.92} />
+          </mesh>
+        ))}
+
+        {/* Top & Bottom Edge-Lit Holo Projector Rails */}
+        <mesh position={[0, 0.635, 0.058]}>
+          <boxGeometry args={[2.32, 0.018, 0.028]} />
           <meshStandardMaterial
             color="#22d3ee"
             emissive="#22d3ee"
@@ -2251,36 +2499,60 @@ export function RoomScene({
             toneMapped={false}
           />
         </mesh>
+        <mesh position={[0, -0.635, 0.058]}>
+          <boxGeometry args={[2.32, 0.018, 0.028]} />
+          <meshStandardMaterial
+            color="#8b5cf6"
+            emissive="#8b5cf6"
+            emissiveIntensity={1.4}
+            toneMapped={false}
+          />
+        </mesh>
 
-        {[0, 1].map((idx) => (
-          <group
-            key={idx}
-            position={[idx === 0 ? -0.58 : 0.24, 0.37, 0.04]}
-          >
-            <RoundedBox args={[0.76, 0.48, 0.02]} radius={0.006} smoothness={3} position={[0, 0, -0.014]}>
-              <meshStandardMaterial
-                color="#cbd5e1"
-                map={assets.metalMaps.map}
-                roughnessMap={assets.metalMaps.roughnessMap}
-                roughness={0.45}
-                metalness={0.86}
-              />
-            </RoundedBox>
-            <mesh position={[0, 0, 0.004]}>
-              <planeGeometry args={[0.72, 0.44]} />
-              <meshStandardMaterial
-                map={assets.expTextures[idx]}
-                emissiveMap={assets.expTextures[idx]}
-                emissive="#ffffff"
-                emissiveIntensity={0.95}
-              />
-            </mesh>
-          </group>
-        ))}
+        {/* Translucent Floating Holographic Glass Sheet (lightweight material — zero transmission) */}
+        <mesh position={[0, 0, 0.058]}>
+          <boxGeometry args={[2.32, 1.24, 0.014]} />
+          <meshStandardMaterial
+            color="#0e2a45"
+            transparent
+            opacity={0.22}
+            roughness={0.08}
+            metalness={0.88}
+          />
+        </mesh>
 
-        <group position={[0.92, 0.23, 0.16]}>
+        {/* Live Projected Wesker Neuron & Paginated Certificates Screen */}
+        <mesh
+          position={[0, 0, 0.068]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onEnterGlassMode();
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = "auto";
+          }}
+        >
+          <planeGeometry args={[2.24, 1.12]} />
+          <meshStandardMaterial
+            map={weskerGlassTex}
+            emissiveMap={weskerGlassTex}
+            emissive="#ffffff"
+            emissiveIntensity={1.12}
+            transparent
+            opacity={0.97}
+            depthWrite={false}
+            roughness={0.14}
+          />
+        </mesh>
+
+        {/* Right Flanking Hovering Cyan Octahedron Trophy */}
+        <group position={[1.34, 0.22, 0.14]}>
           <mesh position={[0, -0.1, 0]}>
-            <boxGeometry args={[0.16, 0.05, 0.16]} />
+            <boxGeometry args={[0.16, 0.04, 0.16]} />
             <meshStandardMaterial color="#1e2638" roughness={0.25} metalness={0.9} />
           </mesh>
           <group
@@ -2311,75 +2583,37 @@ export function RoomScene({
           </group>
         </group>
 
-        <RoundedBox args={[2.38, 0.032, 0.3]} radius={0.008} smoothness={3} position={[0, -0.56, 0.16]}>
-          <meshStandardMaterial
-            color="#cbd5e1"
-            map={assets.metalMaps.map}
-            roughnessMap={assets.metalMaps.roughnessMap}
-            roughness={0.5}
-            metalness={0.84}
-          />
-        </RoundedBox>
-        <mesh position={[0, -0.58, 0.04]}>
-          <boxGeometry args={[2.28, 0.012, 0.02]} />
-          <meshStandardMaterial
-            color="#8b5cf6"
-            emissive="#8b5cf6"
-            emissiveIntensity={1.6}
-            toneMapped={false}
-          />
-        </mesh>
-
-        {[2, 3].map((idx) => (
-          <group
-            key={idx}
-            position={[idx === 2 ? -0.24 : 0.58, -0.27, 0.04]}
+        {/* Left Flanking Hovering Violet Dodecahedron Trophy */}
+        <group position={[-1.34, 0, 0.14]}>
+          <mesh position={[0, -0.54, 0]}>
+            <boxGeometry args={[0.16, 0.04, 0.16]} />
+            <meshStandardMaterial color="#1e2638" roughness={0.25} metalness={0.9} />
+          </mesh>
+          <mesh
+            ref={dodecTrophyRef}
+            position={[0, -0.4, 0]}
+            rotation={[0, 0.45, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              trophyHoverRef.current.dodec = true;
+              document.body.style.cursor = "pointer";
+            }}
+            onPointerOut={() => {
+              trophyHoverRef.current.dodec = false;
+              document.body.style.cursor = "auto";
+            }}
           >
-            <RoundedBox args={[0.76, 0.48, 0.02]} radius={0.006} smoothness={3} position={[0, 0, -0.014]}>
-              <meshStandardMaterial
-                color="#cbd5e1"
-                map={assets.metalMaps.map}
-                roughnessMap={assets.metalMaps.roughnessMap}
-                roughness={0.45}
-                metalness={0.86}
-              />
-            </RoundedBox>
-            <mesh position={[0, 0, 0.004]}>
-              <planeGeometry args={[0.72, 0.44]} />
-              <meshStandardMaterial
-                map={assets.expTextures[idx]}
-                emissiveMap={assets.expTextures[idx]}
-                emissive="#ffffff"
-                emissiveIntensity={0.95}
-              />
-            </mesh>
-          </group>
-        ))}
-
-        <mesh
-          ref={dodecTrophyRef}
-          position={[-0.92, -0.4, 0.16]}
-          rotation={[0, 0.45, 0]}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            trophyHoverRef.current.dodec = true;
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            trophyHoverRef.current.dodec = false;
-            document.body.style.cursor = "auto";
-          }}
-        >
-          <dodecahedronGeometry args={[0.11, 0]} />
-          <meshStandardMaterial
-            ref={dodecMatRef}
-            color="#c4b5fd"
-            emissive="#8b5cf6"
-            emissiveIntensity={1.2}
-            roughness={0.18}
-            metalness={0.5}
-          />
-        </mesh>
+            <dodecahedronGeometry args={[0.11, 0]} />
+            <meshStandardMaterial
+              ref={dodecMatRef}
+              color="#c4b5fd"
+              emissive="#8b5cf6"
+              emissiveIntensity={1.2}
+              roughness={0.18}
+              metalness={0.5}
+            />
+          </mesh>
+        </group>
       </group>
 
       {/* Atmospheric Floating Motes */}

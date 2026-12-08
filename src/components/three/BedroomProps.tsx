@@ -11,6 +11,7 @@ import {
   createNightSkylineTexture,
   createSmokedWalnutMaps,
 } from "./pbrMaterials";
+import { roomControlStore } from "@/lib/roomControlStore";
 import { scrollStore } from "@/lib/scrollState";
 
 function createWovenRugTexture(): THREE.CanvasTexture {
@@ -73,6 +74,8 @@ export function BedroomProps() {
   const platterVelRef = useRef(0);
   const bedHaloMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const floorLampMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const bedPointLightRef = useRef<THREE.PointLight>(null);
+  const floorLampLightRef = useRef<THREE.PointLight>(null);
 
   const assets = useMemo(() => {
     const rugTex = createWovenRugTexture();
@@ -235,11 +238,30 @@ export function BedroomProps() {
 
     // Warm sleep-zone halo intensifies smoothly on Station 5 (Wide Bedroom view)
     const wideWeight = THREE.MathUtils.smoothstep(p, 0.84, 0.96);
+    const bedLightTarget = roomControlStore.getState().bedLightOn ? 1 : 0.06;
+    if (bedPointLightRef.current) {
+      bedPointLightRef.current.intensity = THREE.MathUtils.damp(
+        bedPointLightRef.current.intensity,
+        5.4 * bedLightTarget,
+        6.0,
+        delta
+      );
+    }
+    if (floorLampLightRef.current) {
+      floorLampLightRef.current.intensity = THREE.MathUtils.damp(
+        floorLampLightRef.current.intensity,
+        2.4 * bedLightTarget,
+        6.0,
+        delta
+      );
+    }
     if (bedHaloMatRef.current) {
-      bedHaloMatRef.current.emissiveIntensity = 0.58 + wideWeight * 0.42;
+      bedHaloMatRef.current.emissiveIntensity =
+        (0.58 + wideWeight * 0.42) * bedLightTarget;
     }
     if (floorLampMatRef.current) {
-      floorLampMatRef.current.emissiveIntensity = 1.15 + wideWeight * 0.4;
+      floorLampMatRef.current.emissiveIntensity =
+        (1.15 + wideWeight * 0.4) * bedLightTarget;
     }
   });
 
@@ -311,6 +333,7 @@ export function BedroomProps() {
       {/* ==================== PLATFORM BED & TUFTED BACKLIT HEADBOARD ==================== */}
       <group position={[-2.96, 0, 0.35]}>
         <pointLight
+          ref={bedPointLightRef}
           position={[0.1, 1.55, 0.45]}
           intensity={5.4}
           distance={5.8}
@@ -803,6 +826,7 @@ export function BedroomProps() {
       {/* ==================== SLIM VERTICAL CORNER FLOOR LAMP (BACK-LEFT) ==================== */}
       <group position={[-3.74, 0, -3.4]}>
         <pointLight
+          ref={floorLampLightRef}
           position={[0.18, 1.25, 0.18]}
           intensity={2.4}
           distance={4.2}

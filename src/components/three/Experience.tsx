@@ -6,6 +6,7 @@ import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ProjectItem, SkillCategory } from "@/data/portfolio";
+import { type WeskerContextHooks } from "@/lib/weskerEngine";
 import { LaptopProjectsOs } from "../os/LaptopProjectsOs";
 import { WindowsDesktop } from "../os/WindowsDesktop";
 import { CameraRig } from "./CameraRig";
@@ -23,6 +24,8 @@ interface ExperienceProps {
   isInteractingWithLaptop: boolean;
   onEnterPcMode: () => void;
   onEnterLaptopMode: () => void;
+  onEnterGlassMode: () => void;
+  weskerHooks?: WeskerContextHooks;
   onShadersCompiled: () => void;
 }
 
@@ -37,6 +40,8 @@ export default function Experience({
   isInteractingWithLaptop,
   onEnterPcMode,
   onEnterLaptopMode,
+  onEnterGlassMode,
+  weskerHooks,
   onShadersCompiled,
 }: ExperienceProps) {
   const [dpr, setDpr] = useState<number>(1.5);
@@ -109,13 +114,13 @@ export default function Experience({
           <CameraRig />
           <RoomScene
             activeSkillCategory={activeSkillCategory}
-            selectedProject={selectedProject}
             isNearMonitor={isNearMonitor}
             isNearLaptop={isNearLaptop}
             isInteractingWithPc={isInteractingWithPc}
             isInteractingWithLaptop={isInteractingWithLaptop}
             onEnterPcMode={onEnterPcMode}
             onEnterLaptopMode={onEnterLaptopMode}
+            onEnterGlassMode={onEnterGlassMode}
             onShadersCompiled={onShadersCompiled}
           />
           {bloomEnabled && (
@@ -159,6 +164,7 @@ export default function Experience({
               <WindowsDesktop
                 isInteracting={isInteractingWithPc}
                 onRequestInteract={onEnterPcMode}
+                weskerHooks={weskerHooks}
               />
             )}
           </div>
@@ -195,6 +201,7 @@ export default function Experience({
                 onOpenBreakdown={onOpenBreakdown}
                 isInteracting={isInteractingWithLaptop}
                 onRequestInteract={onEnterLaptopMode}
+                weskerHooks={weskerHooks}
               />
             )}
           </div>

@@ -10,6 +10,9 @@ import {
   RotateCcw,
   Terminal as TerminalIcon,
   User,
+  Award,
+  Sliders,
+  Sparkles,
   Volume2,
   Wifi,
   X,
@@ -18,8 +21,24 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 import { roomAudio } from "@/lib/audio";
 import { scrollStore } from "@/lib/scrollState";
+import { type WeskerContextHooks } from "@/lib/weskerEngine";
+import {
+  CertificatesArchiveApp,
+  RoomControlCenter,
+  useRoomDeviceState,
+  WeskerChatConsole,
+  WeskerTerminalPane,
+} from "@/components/os/WeskerOsWidgets";
 
-type AppId = "profile" | "terminal" | "games" | "snake" | "tictactoe";
+type AppId =
+  | "profile"
+  | "wesker"
+  | "controls"
+  | "certificates"
+  | "terminal"
+  | "games"
+  | "snake"
+  | "tictactoe";
 
 interface WindowState {
   id: AppId;
@@ -37,6 +56,7 @@ interface WindowState {
 interface WindowsDesktopProps {
   isInteracting: boolean;
   onRequestInteract?: () => void;
+  weskerHooks?: WeskerContextHooks;
 }
 
 const DESKTOP_W = 1248;
@@ -46,15 +66,51 @@ const TASKBAR_H = 44;
 const INITIAL_WINDOWS: Record<AppId, WindowState> = {
   profile: {
     id: "profile",
-    title: "About Me — Devon Kael",
+    title: "About Studio — Profile & Specs",
     isOpen: true,
     isMinimized: false,
     isMaximized: false,
-    x: 240,
+    x: 215,
     y: 16,
     width: 680,
     height: 378,
     zIndex: 12,
+  },
+  wesker: {
+    id: "wesker",
+    title: "Wesker AI — Autonomous Neuron Core",
+    isOpen: false,
+    isMinimized: false,
+    isMaximized: false,
+    x: 245,
+    y: 18,
+    width: 660,
+    height: 372,
+    zIndex: 15,
+  },
+  controls: {
+    id: "controls",
+    title: "Room Hardware Control — Split AC, Fan & Lights",
+    isOpen: false,
+    isMinimized: false,
+    isMaximized: false,
+    x: 270,
+    y: 24,
+    width: 610,
+    height: 364,
+    zIndex: 16,
+  },
+  certificates: {
+    id: "certificates",
+    title: "Credentials & Holographic Glass Archive",
+    isOpen: false,
+    isMinimized: false,
+    isMaximized: false,
+    x: 230,
+    y: 20,
+    width: 680,
+    height: 372,
+    zIndex: 17,
   },
   terminal: {
     id: "terminal",
@@ -106,148 +162,7 @@ const INITIAL_WINDOWS: Record<AppId, WindowState> = {
   },
 };
 
-const ASCII_BANNER = [
-  " ____  _______     _____  _   _",
-  "|  _ \\| ____\\ \\   / / _ \\| \\ | |",
-  "| | | |  _|  \\ \\ / / | | |  \\| |",
-  "| |_| | |___  \\ V /| |_| | |\\  |",
-  "|____/|_____|  \\_/  \\___/|_| \\_|  STUDIO OS",
-];
-
-const SYSTEM_SPECS = [
-  "OS      : Windows 11 Dark Studio (Build 26100)",
-  "Stack   : Next.js 16 / React 19 / R3F v9 / Lenis",
-  "Uptime  : 60 FPS Adaptive WebGL",
-  `Shipped : ${PORTFOLIO_DATA.projects.length} Interactive Projects`,
-];
-
-/* ==================== BUILT-IN APP: TERMINAL ==================== */
-function TerminalApp() {
-  const [lines, setLines] = useState<{ text: string; tone?: "cyan" | "violet" | "normal" }[]>([
-    ...ASCII_BANNER.map((text) => ({ text, tone: "cyan" as const })),
-    { text: "------------------------------------------------", tone: "violet" },
-    ...SYSTEM_SPECS.map((text) => ({ text, tone: "normal" as const })),
-    { text: "", tone: "normal" },
-    { text: "Type 'help' for commands (neofetch, about, skills, projects, clear).", tone: "normal" },
-    { text: "", tone: "normal" },
-  ]);
-  const [input, setInput] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [lines]);
-
-  const runCommand = (raw: string) => {
-    const cmd = raw.trim().toLowerCase();
-    const nextLines: { text: string; tone?: "cyan" | "violet" | "normal" }[] = [
-      { text: `C:\\Users\\Devon> ${raw}`, tone: "cyan" },
-    ];
-
-    if (cmd === "clear" || cmd === "cls") {
-      setLines([]);
-      return;
-    }
-
-    if (cmd === "help") {
-      nextLines.push(
-        { text: "Available commands:" },
-        { text: "  neofetch  - Show ASCII banner and system specs" },
-        { text: "  about     - Show ASCII banner, bio, and studio role" },
-        { text: "  skills    - List technical stack categories" },
-        { text: "  projects  - List shipped interactive works" },
-        { text: "  whoami    - Print current user and status" },
-        { text: "  clear     - Clear terminal output" }
-      );
-    } else if (cmd === "neofetch") {
-      ASCII_BANNER.forEach((text) => nextLines.push({ text, tone: "cyan" }));
-      nextLines.push({ text: "------------------------------------------------", tone: "violet" });
-      SYSTEM_SPECS.forEach((text) => nextLines.push({ text }));
-    } else if (cmd === "whoami") {
-      nextLines.push(
-        { text: `${PORTFOLIO_DATA.profile.name} (${PORTFOLIO_DATA.profile.brand})`, tone: "violet" },
-        { text: `Role: ${PORTFOLIO_DATA.profile.role}` },
-        { text: `Location: ${PORTFOLIO_DATA.profile.location}` }
-      );
-    } else if (cmd === "about") {
-      ASCII_BANNER.forEach((text) => nextLines.push({ text, tone: "cyan" }));
-      nextLines.push(
-        { text: "------------------------------------------------", tone: "violet" },
-        { text: PORTFOLIO_DATA.profile.tagline, tone: "violet" },
-        { text: PORTFOLIO_DATA.profile.bio }
-      );
-    } else if (cmd === "skills") {
-      PORTFOLIO_DATA.skills.forEach((cat) => {
-        nextLines.push({
-          text: `[${cat.label}] ${cat.items.map((i) => i.name).join(", ")}`,
-        });
-      });
-    } else if (cmd === "projects") {
-      PORTFOLIO_DATA.projects.forEach((p, idx) => {
-        nextLines.push({
-          text: ` ${idx + 1}. ${p.title} (${p.year}) — ${p.category}`,
-        });
-      });
-    } else if (cmd !== "") {
-      nextLines.push({
-        text: `'${raw.trim()}' is not recognized. Type 'help' to see commands.`,
-      });
-    }
-
-    nextLines.push({ text: "" });
-    setLines((prev) => [...prev, ...nextLines]);
-  };
-
-  return (
-    <div
-      data-lenis-prevent
-      className="flex h-full flex-col bg-[#080b12] p-3 font-mono text-[11px] text-[#e2e8f0]"
-    >
-      <div
-        ref={scrollRef}
-        className="flex-1 space-y-0.5 overflow-y-auto pr-1 leading-snug"
-      >
-        {lines.map((line, i) => (
-          <pre
-            key={i}
-            className={`whitespace-pre-wrap break-words font-mono ${
-              line.tone === "cyan"
-                ? "text-[#22d3ee]"
-                : line.tone === "violet"
-                ? "text-[#c4b5fd]"
-                : "text-[#e2e8f0]"
-            }`}
-          >
-            {line.text}
-          </pre>
-        ))}
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          roomAudio.playTick();
-          runCommand(input);
-          setInput("");
-        }}
-        className="mt-2 flex items-center gap-1.5 border-t border-white/10 pt-2"
-      >
-        <span className="shrink-0 text-[#22d3ee]">C:\Users\Devon&gt;</span>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => {
-            scrollStore.triggerKeyPulse();
-            setInput(e.target.value);
-          }}
-          placeholder="Type 'help' or 'neofetch'..."
-          className="w-full bg-transparent text-xs text-white outline-none placeholder:text-[#475569]"
-        />
-      </form>
-    </div>
-  );
-}
+/* Terminal powered by shared WeskerTerminalPane */
 
 /* ==================== BUILT-IN APP: NEON SNAKE ==================== */
 const GRID_W = 16;
@@ -639,7 +554,9 @@ function TicTacToeApp() {
 export function WindowsDesktop({
   isInteracting,
   onRequestInteract,
+  weskerHooks,
 }: WindowsDesktopProps) {
+  const device = useRoomDeviceState();
   const [windows, setWindows] =
     useState<Record<AppId, WindowState>>(INITIAL_WINDOWS);
   const [startOpen, setStartOpen] = useState(false);
@@ -781,6 +698,21 @@ export function WindowsDesktop({
       icon: <User className="h-6 w-6 text-[#38bdf8]" />,
     },
     {
+      id: "wesker",
+      label: "Wesker AI",
+      icon: <Sparkles className="h-6 w-6 text-[#22d3ee]" />,
+    },
+    {
+      id: "controls",
+      label: "Room Control",
+      icon: <Sliders className="h-6 w-6 text-[#34d399]" />,
+    },
+    {
+      id: "certificates",
+      label: "Certificates",
+      icon: <Award className="h-6 w-6 text-[#f59e0b]" />,
+    },
+    {
       id: "terminal",
       label: "Terminal",
       icon: <TerminalIcon className="h-6 w-6 text-[#a78bfa]" />,
@@ -797,6 +729,21 @@ export function WindowsDesktop({
       id: "profile",
       label: "About Me",
       icon: <User className="h-4 w-4 text-[#38bdf8]" />,
+    },
+    {
+      id: "wesker",
+      label: "Wesker AI",
+      icon: <Sparkles className="h-4 w-4 text-[#22d3ee]" />,
+    },
+    {
+      id: "controls",
+      label: "Room Control",
+      icon: <Sliders className="h-4 w-4 text-[#34d399]" />,
+    },
+    {
+      id: "certificates",
+      label: "Certificates",
+      icon: <Award className="h-4 w-4 text-[#f59e0b]" />,
     },
     {
       id: "terminal",
@@ -988,7 +935,29 @@ export function WindowsDesktop({
                 </div>
               )}
 
-              {win.id === "terminal" && <TerminalApp />}
+              {win.id === "wesker" && (
+                <div className="h-full p-3.5">
+                  <WeskerChatConsole hooks={weskerHooks} />
+                </div>
+              )}
+
+              {win.id === "controls" && (
+                <div className="h-full p-3.5">
+                  <RoomControlCenter hooks={weskerHooks} />
+                </div>
+              )}
+
+              {win.id === "certificates" && (
+                <div className="h-full p-3.5">
+                  <CertificatesArchiveApp
+                    onFocusHoloGlass={weskerHooks?.onFocusHoloGlass}
+                  />
+                </div>
+              )}
+
+              {win.id === "terminal" && (
+                <WeskerTerminalPane hooks={weskerHooks} />
+              )}
 
               {win.id === "games" && (
                 <div className="space-y-4 p-5">
@@ -1093,9 +1062,18 @@ export function WindowsDesktop({
         onClick={(e) => e.stopPropagation()}
         className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/10 bg-[#080c15]/88 px-3 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
       >
-        <div className="w-28 text-[11px] font-medium text-[#94a3b8]">
-          {isInteracting ? "OS Active" : "Click to interact"}
-        </div>
+        <button
+          type="button"
+          onClick={() => openApp("controls")}
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[10.5px] font-medium text-[#cbd5e1] transition hover:bg-white/10"
+          title="Open Room Hardware Controls"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+          <span>
+            AC {device.acOn ? `${device.acTemp}°C` : "OFF"} • FAN{" "}
+            {device.fanSpeed} • {isInteracting ? "OS Active" : "Click to focus"}
+          </span>
+        </button>
 
         {/* Centered Start + App Icons */}
         <div className="flex items-center gap-1.5">

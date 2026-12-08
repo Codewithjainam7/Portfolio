@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Check,
+  ChevronLeft,
   Copy,
   ExternalLink,
   GitBranch,
@@ -15,6 +16,8 @@ import {
   Volume2,
   VolumeX,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -25,6 +28,7 @@ import {
   StationId,
 } from "@/data/portfolio";
 import { roomAudio } from "@/lib/audio";
+import { roomControlStore } from "@/lib/roomControlStore";
 import { RoomMoodMode, scrollStore } from "@/lib/scrollState";
 
 interface HudOverlayProps {
@@ -32,8 +36,10 @@ interface HudOverlayProps {
   showScrollPrompt: boolean;
   isInteractingWithPc: boolean;
   isInteractingWithLaptop: boolean;
+  isInteractingWithGlass: boolean;
   onTogglePcMode: () => void;
   onToggleLaptopMode: () => void;
+  onToggleGlassMode: () => void;
   onExitLocks: () => void;
   activeSkillCategory: SkillCategory;
   onSelectSkillCategory: (cat: SkillCategory) => void;
@@ -51,8 +57,10 @@ export function HudOverlay({
   showScrollPrompt,
   isInteractingWithPc,
   isInteractingWithLaptop,
+  isInteractingWithGlass,
   onTogglePcMode,
   onToggleLaptopMode,
+  onToggleGlassMode,
   onExitLocks,
   activeSkillCategory,
   onSelectSkillCategory,
@@ -66,11 +74,20 @@ export function HudOverlay({
 }: HudOverlayProps) {
   const [emailCopied, setEmailCopied] = useState(false);
   const [moodMode, setMoodMode] = useState<RoomMoodMode>("auto");
+  const [device, setDevice] = useState(() => roomControlStore.getState());
+
+  useEffect(() => {
+    return roomControlStore.subscribe((next) => {
+      setDevice(next);
+      setMoodMode(next.moodMode);
+    });
+  }, []);
 
   const handleCycleMood = () => {
     const order: RoomMoodMode[] = ["auto", "cyber", "amber", "violet"];
     const next = order[(order.indexOf(moodMode) + 1) % order.length];
     scrollStore.moodMode = next;
+    roomControlStore.update({ moodMode: next });
     setMoodMode(next);
     roomAudio.playTick();
   };
@@ -96,12 +113,67 @@ export function HudOverlay({
 
   const handleJumpStation = (progress: number) => {
     onInspectProject(null);
-    if (isInteractingWithPc || isInteractingWithLaptop) {
+    if (isInteractingWithPc || isInteractingWithLaptop || isInteractingWithGlass) {
       onExitLocks();
     }
     roomAudio.playWhoosh();
     scrollStore.scrollToProgress(progress);
   };
+
+  const stepCert = (delta: number) => {
+    roomAudio.playTick();
+    const total = PORTFOLIO_DATA.certificates.length;
+    const nextIdx = (device.activeCertIndex + delta + total) % total;
+    const cert = PORTFOLIO_DATA.certificates[nextIdx];
+    roomControlStore.update({ activeCertIndex: nextIdx });
+    roomControlStore.pulseWesker(
+      `Displaying "${cert.title}" (${nextIdx + 1}/${total}) on Holo Glass.`
+    );
+  };
+
+  const renderZoomPill = () => (
+    <div className="flex items-center gap-1 rounded-full border border-white/15 bg-white/8 px-2 py-1 text-[11px] font-mono text-[#e2e8f0]">
+      <button
+        type="button"
+        onClick={() => {
+          roomAudio.playTick();
+          roomControlStore.adjustZoom(-0.15);
+        }}
+        title="Zoom out screen"
+        aria-label="Zoom out screen"
+        className="rounded-full p-0.5 hover:bg-white/15"
+      >
+        <ZoomOut className="h-3.5 w-3.5" />
+      </button>
+      <span className="min-w-[38px] text-center text-[#38bdf8]">
+        {Math.round(device.screenZoom * 100)}%
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          roomAudio.playTick();
+          roomControlStore.adjustZoom(0.15);
+        }}
+        title="Zoom in screen"
+        aria-label="Zoom in screen"
+        className="rounded-full p-0.5 hover:bg-white/15"
+      >
+        <ZoomIn className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          roomAudio.playTick();
+          roomControlStore.resetZoom();
+        }}
+        title="Reset screen zoom"
+        aria-label="Reset screen zoom"
+        className="rounded-full p-0.5 text-[#94a3b8] hover:bg-white/15 hover:text-white"
+      >
+        <RotateCcw className="h-3 w-3" />
+      </button>
+    </div>
+  );
 
   const handleCopyEmail = async () => {
     try {
@@ -134,6 +206,8 @@ export function HudOverlay({
                 ? "Windows 11 OS"
                 : isInteractingWithLaptop
                 ? "Projects OS"
+                : isInteractingWithGlass
+                ? "Wesker Holo Glass"
                 : activeStation.title}
             </span>
           </button>
@@ -329,6 +403,8 @@ export function HudOverlay({
             <span>{isInteractingWithPc ? "Exit PC (Esc)" : "Interact with PC"}</span>
           </button>
 
+          {isInteractingWithPc && renderZoomPill()}
+
           {!isInteractingWithPc && (
             <>
               <button
@@ -455,6 +531,8 @@ export function HudOverlay({
                 </span>
               </button>
 
+              {isInteractingWithLaptop && renderZoomPill()}
+
               <a
                 href={selectedProject.liveUrl}
                 target="_blank"
@@ -498,22 +576,61 @@ export function HudOverlay({
           </div>
         </div>
 
-        {/* Station 4: Experience Bar */}
+        {/* Station 4: Wesker Holo Glass & Unlimited Certificates Dock */}
         <div
           aria-hidden={activeStationId !== "experience"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border border-white/12 bg-[#0c0f18]/82 px-4 py-2 shadow-xl backdrop-blur-md transition-all duration-200 ${
+          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 ${
             activeStationId === "experience"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
           }`}
         >
-          <span className="text-xs text-[#cbd5e1]">
-            4 career &amp; award plaques displayed on wall shelf
-          </span>
+          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-xs text-[#cbd5e1]">
+            <button
+              type="button"
+              onClick={() => stepCert(-1)}
+              aria-label="Previous certificate"
+              className="rounded-full p-0.5 hover:bg-white/15"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-1.5 font-mono text-[11px] text-[#38bdf8]">
+              Cert {device.activeCertIndex + 1}/{PORTFOLIO_DATA.certificates.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => stepCert(1)}
+              aria-label="Next certificate"
+              className="rounded-full p-0.5 hover:bg-white/15"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              roomAudio.playTick();
+              onToggleGlassMode();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isInteractingWithGlass
+                ? "border border-[#f87171]/45 bg-[#ef4444]/20 text-[#fecaca] hover:bg-[#ef4444]/30"
+                : "bg-[#22d3ee] text-[#050507] hover:bg-[#67e8f9]"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>
+              {isInteractingWithGlass ? "Exit Glass (Esc)" : "Focus Holo Glass"}
+            </span>
+          </button>
+
+          {isInteractingWithGlass && renderZoomPill()}
+
           <button
             type="button"
             onClick={() => handleJumpStation(0.96)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#22d3ee] px-3.5 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-[#67e8f9]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#f5f7fa] transition-colors hover:bg-white/10"
           >
             <span>Contact</span>
             <ChevronRight className="h-3.5 w-3.5" />

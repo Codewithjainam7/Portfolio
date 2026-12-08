@@ -13,6 +13,7 @@ class ScrollControllerStore {
   public pointerY = 0;
   public pcModeLocked = false;
   public laptopModeLocked = false;
+  public glassModeLocked = false;
   public isSoundActive = false;
   public moodMode: RoomMoodMode = "auto";
   public lastKeyPulseTime = -10;
@@ -62,6 +63,7 @@ class ScrollControllerStore {
     this.signedVelocity = 0;
     this.pcModeLocked = false;
     this.laptopModeLocked = false;
+    this.glassModeLocked = false;
     this.lastKeyPulseTime = -10;
     this.emit(0, 0);
   }

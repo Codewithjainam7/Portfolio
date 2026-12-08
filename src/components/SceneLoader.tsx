@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getActiveStation,
   PORTFOLIO_DATA,
@@ -13,7 +13,9 @@ import {
   StationId,
 } from "@/data/portfolio";
 import { roomAudio } from "@/lib/audio";
+import { roomControlStore } from "@/lib/roomControlStore";
 import { scrollStore } from "@/lib/scrollState";
+import { type WeskerContextHooks } from "@/lib/weskerEngine";
 import { HudOverlay } from "./HudOverlay";
 import { LiteModeView } from "./LiteModeView";
 import { Preloader } from "./Preloader";
@@ -33,6 +35,7 @@ export function SceneLoader() {
   const [showScrollPrompt, setShowScrollPrompt] = useState(true);
   const [isInteractingWithPc, setIsInteractingWithPc] = useState(false);
   const [isInteractingWithLaptop, setIsInteractingWithLaptop] = useState(false);
+  const [isInteractingWithGlass, setIsInteractingWithGlass] = useState(false);
 
   const [activeSkillCategory, setActiveSkillCategory] = useState<SkillCategory>(
     PORTFOLIO_DATA.skills[0]
@@ -59,21 +62,34 @@ export function SceneLoader() {
   const handleToggleSound = useCallback(async () => {
     const next = await roomAudio.setEnabled(!soundEnabled);
     setSoundEnabled(next);
+    roomControlStore.update({ soundOn: next });
   }, [soundEnabled]);
+
+  useEffect(() => {
+    return roomControlStore.subscribe((state) => {
+      setSoundEnabled(state.soundOn);
+      scrollStore.moodMode = state.moodMode;
+    });
+  }, []);
 
   const handleExitLocks = useCallback(() => {
     scrollStore.pcModeLocked = false;
     scrollStore.laptopModeLocked = false;
+    scrollStore.glassModeLocked = false;
     scrollStore.lenis?.start();
+    roomControlStore.resetZoom();
     setIsInteractingWithPc(false);
     setIsInteractingWithLaptop(false);
+    setIsInteractingWithGlass(false);
   }, []);
 
   const handleEnterPcMode = useCallback(() => {
     scrollStore.laptopModeLocked = false;
+    scrollStore.glassModeLocked = false;
     scrollStore.pcModeLocked = true;
     scrollStore.lenis?.stop();
     setIsInteractingWithLaptop(false);
+    setIsInteractingWithGlass(false);
     setIsInteractingWithPc(true);
     setActiveStationId("intro");
     lastStationRef.current = "intro";
@@ -82,13 +98,28 @@ export function SceneLoader() {
 
   const handleEnterLaptopMode = useCallback(() => {
     scrollStore.pcModeLocked = false;
+    scrollStore.glassModeLocked = false;
     scrollStore.laptopModeLocked = true;
     scrollStore.lenis?.stop();
     setIsInteractingWithPc(false);
+    setIsInteractingWithGlass(false);
     setIsInteractingWithLaptop(true);
     setActiveStationId("projects");
     lastStationRef.current = "projects";
     scrollStore.scrollToProgress(0.66, true);
+  }, []);
+
+  const handleEnterGlassMode = useCallback(() => {
+    scrollStore.pcModeLocked = false;
+    scrollStore.laptopModeLocked = false;
+    scrollStore.glassModeLocked = true;
+    scrollStore.lenis?.stop();
+    setIsInteractingWithPc(false);
+    setIsInteractingWithLaptop(false);
+    setIsInteractingWithGlass(true);
+    setActiveStationId("experience");
+    lastStationRef.current = "experience";
+    scrollStore.scrollToProgress(0.84, true);
   }, []);
 
   const handleTogglePcMode = useCallback(() => {
@@ -107,22 +138,75 @@ export function SceneLoader() {
     }
   }, [isInteractingWithLaptop, handleExitLocks, handleEnterLaptopMode]);
 
-  // Escape key cleanly exits PC / Laptop lock mode
+  const handleToggleGlassMode = useCallback(() => {
+    if (isInteractingWithGlass) {
+      handleExitLocks();
+    } else {
+      handleEnterGlassMode();
+    }
+  }, [isInteractingWithGlass, handleExitLocks, handleEnterGlassMode]);
+
+  const weskerHooks = useMemo<WeskerContextHooks>(
+    () => ({
+      onJumpToStation: (progress: number) => {
+        scrollStore.pcModeLocked = false;
+        scrollStore.laptopModeLocked = false;
+        scrollStore.glassModeLocked = false;
+        scrollStore.lenis?.start();
+        setIsInteractingWithPc(false);
+        setIsInteractingWithLaptop(false);
+        setIsInteractingWithGlass(false);
+        scrollStore.scrollToProgress(progress, false);
+      },
+      onSetMood: (mode) => {
+        scrollStore.moodMode = mode;
+        roomControlStore.update({ moodMode: mode });
+      },
+      onToggleSound: async (next?: boolean) => {
+        const desired = next ?? !roomControlStore.getState().soundOn;
+        const active = await roomAudio.setEnabled(desired);
+        setSoundEnabled(active);
+        roomControlStore.update({ soundOn: active });
+      },
+      onFocusPc: () => handleEnterPcMode(),
+      onFocusLaptop: () => handleEnterLaptopMode(),
+      onFocusHoloGlass: () => handleEnterGlassMode(),
+    }),
+    [handleEnterPcMode, handleEnterLaptopMode, handleEnterGlassMode]
+  );
+
+  // Escape exits screen lock mode, wheel adjusts zoom when locked outside scrollable panes
   useEffect(() => {
-    if (!isInteractingWithPc && !isInteractingWithLaptop) return;
+    if (!isInteractingWithPc && !isInteractingWithLaptop && !isInteractingWithGlass)
+      return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         roomAudio.playTick();
         handleExitLocks();
       }
     };
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-lenis-prevent]")) return;
+      roomControlStore.adjustZoom(e.deltaY < 0 ? 0.1 : -0.1);
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isInteractingWithPc, isInteractingWithLaptop, handleExitLocks]);
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [
+    isInteractingWithPc,
+    isInteractingWithLaptop,
+    isInteractingWithGlass,
+    handleExitLocks,
+  ]);
 
   const handleEnableLiteMode = useCallback(() => {
     setIsInteractingWithPc(false);
     setIsInteractingWithLaptop(false);
+    setIsInteractingWithGlass(false);
     setInspectedProject(null);
     setIsLiteMode(true);
     setPreloaderDone(false);
@@ -153,14 +237,22 @@ export function SceneLoader() {
   useEffect(() => {
     if (isLiteMode || preloaderDone) {
       document.body.style.overflow =
-        isInteractingWithPc || isInteractingWithLaptop ? "hidden" : "";
+        isInteractingWithPc || isInteractingWithLaptop || isInteractingWithGlass
+          ? "hidden"
+          : "";
     } else {
       document.body.style.overflow = "hidden";
     }
     return () => {
       document.body.style.overflow = "";
     };
-  }, [isLiteMode, preloaderDone, isInteractingWithPc, isInteractingWithLaptop]);
+  }, [
+    isLiteMode,
+    preloaderDone,
+    isInteractingWithPc,
+    isInteractingWithLaptop,
+    isInteractingWithGlass,
+  ]);
 
   useEffect(() => {
     if (isLiteMode || !preloaderDone) return;
@@ -239,9 +331,9 @@ export function SceneLoader() {
     );
   }
 
-  // Only mount interactive DOM screens when camera is near their station
-  const isNearMonitor = activeStationId === "intro" || isInteractingWithPc;
-  const isNearLaptop = activeStationId === "projects" || isInteractingWithLaptop;
+  // Mount interactive DOM overlays ONLY when focused so unfocused screens show clean standby
+  const isNearMonitor = isInteractingWithPc;
+  const isNearLaptop = isInteractingWithLaptop;
 
   return (
     <main className="relative min-h-screen bg-[#0b0d14] text-[#f5f7fa]">
@@ -256,6 +348,8 @@ export function SceneLoader() {
         isInteractingWithLaptop={isInteractingWithLaptop}
         onEnterPcMode={handleEnterPcMode}
         onEnterLaptopMode={handleEnterLaptopMode}
+        onEnterGlassMode={handleEnterGlassMode}
+        weskerHooks={weskerHooks}
         onShadersCompiled={handleShadersCompiled}
       />
 
@@ -271,8 +365,10 @@ export function SceneLoader() {
         showScrollPrompt={showScrollPrompt}
         isInteractingWithPc={isInteractingWithPc}
         isInteractingWithLaptop={isInteractingWithLaptop}
+        isInteractingWithGlass={isInteractingWithGlass}
         onTogglePcMode={handleTogglePcMode}
         onToggleLaptopMode={handleToggleLaptopMode}
+        onToggleGlassMode={handleToggleGlassMode}
         onExitLocks={handleExitLocks}
         activeSkillCategory={activeSkillCategory}
         onSelectSkillCategory={setActiveSkillCategory}

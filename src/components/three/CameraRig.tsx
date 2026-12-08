@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { roomControlStore } from "@/lib/roomControlStore";
 import { scrollStore } from "@/lib/scrollState";
 
 interface KeyframeNode {
@@ -134,6 +135,7 @@ export function CameraRig() {
   const swayYRef = useRef(0);
   const pcBlendRef = useRef(0);
   const laptopBlendRef = useRef(0);
+  const glassBlendRef = useRef(0);
   const initializedRef = useRef(false);
 
   const scratchRef = useRef({
@@ -145,6 +147,9 @@ export function CameraRig() {
     pcLook: new THREE.Vector3(0, 1.32, -2.38),
     laptopPos: new THREE.Vector3(-0.88, 1.07, -1.34),
     laptopLook: new THREE.Vector3(-1.21, 0.92, -1.89),
+    glassPos: new THREE.Vector3(1.88, 1.98, -1.35),
+    glassLook: new THREE.Vector3(3.88, 1.98, -1.35),
+    zoomTmpPos: new THREE.Vector3(),
     forward: new THREE.Vector3(),
     right: new THREE.Vector3(),
     up: new THREE.Vector3(0, 1, 0),
@@ -178,8 +183,17 @@ export function CameraRig() {
       7.0,
       delta
     );
+    glassBlendRef.current = THREE.MathUtils.damp(
+      glassBlendRef.current,
+      scrollStore.glassModeLocked ? 1 : 0,
+      7.0,
+      delta
+    );
 
-    const anyLock = scrollStore.pcModeLocked || scrollStore.laptopModeLocked;
+    const anyLock =
+      scrollStore.pcModeLocked ||
+      scrollStore.laptopModeLocked ||
+      scrollStore.glassModeLocked;
     if (!anyLock) {
       smoothProgressRef.current = THREE.MathUtils.damp(
         smoothProgressRef.current,
@@ -220,7 +234,12 @@ export function CameraRig() {
     const aspect = size.width / Math.max(size.height, 1);
     const isPortrait = aspect < 1;
 
-    if (isPortrait && pcBlendRef.current < 0.5 && laptopBlendRef.current < 0.5) {
+    if (
+      isPortrait &&
+      pcBlendRef.current < 0.5 &&
+      laptopBlendRef.current < 0.5 &&
+      glassBlendRef.current < 0.5
+    ) {
       const insideRoom = THREE.MathUtils.smoothstep(
         smoothProgressRef.current,
         0.16,
@@ -230,7 +249,11 @@ export function CameraRig() {
       scratch.targetPos.addScaledVector(scratch.forward, -backoff);
     }
 
-    const lockAmount = Math.max(pcBlendRef.current, laptopBlendRef.current);
+    const lockAmount = Math.max(
+      pcBlendRef.current,
+      laptopBlendRef.current,
+      glassBlendRef.current
+    );
     const idleFactor =
       (1 - lockAmount) * (1 - Math.min(dampedVelRef.current / 2.4, 0.65));
     const t = state.clock.elapsedTime;
@@ -254,16 +277,33 @@ export function CameraRig() {
     scratch.targetLook.addScaledVector(scratch.right, swayXRef.current);
     scratch.targetLook.y += swayYRef.current * 0.75;
 
+    const zoom = roomControlStore.getState().screenZoom;
+    const zoomLerp = THREE.MathUtils.clamp((zoom - 1.0) * 0.42, -0.18, 0.36);
+
     if (pcBlendRef.current > 0.001) {
       const pcZ = isPortrait ? -0.46 : -0.8;
       scratch.pcPos.set(0, 1.32, pcZ);
-      scratch.targetPos.lerp(scratch.pcPos, pcBlendRef.current);
+      scratch.zoomTmpPos
+        .copy(scratch.pcPos)
+        .lerp(scratch.pcLook, zoomLerp);
+      scratch.targetPos.lerp(scratch.zoomTmpPos, pcBlendRef.current);
       scratch.targetLook.lerp(scratch.pcLook, pcBlendRef.current);
     }
 
     if (laptopBlendRef.current > 0.001) {
-      scratch.targetPos.lerp(scratch.laptopPos, laptopBlendRef.current);
+      scratch.zoomTmpPos
+        .copy(scratch.laptopPos)
+        .lerp(scratch.laptopLook, zoomLerp * 0.85);
+      scratch.targetPos.lerp(scratch.zoomTmpPos, laptopBlendRef.current);
       scratch.targetLook.lerp(scratch.laptopLook, laptopBlendRef.current);
+    }
+
+    if (glassBlendRef.current > 0.001) {
+      scratch.zoomTmpPos
+        .copy(scratch.glassPos)
+        .lerp(scratch.glassLook, zoomLerp * 0.9);
+      scratch.targetPos.lerp(scratch.zoomTmpPos, glassBlendRef.current);
+      scratch.targetLook.lerp(scratch.glassLook, glassBlendRef.current);
     }
 
     // Secondary steadicam damping eliminates any discrete wheel-step micro-jitter
@@ -336,9 +376,15 @@ export function CameraRig() {
           ? THREE.MathUtils.clamp(45 + (1.38 - aspect) * 20, 45, 64)
           : 45) +
         wideShotWeight * 12;
+      const lockedFovBase = isPortrait ? 58 : 45;
+      const zoomedFov = THREE.MathUtils.clamp(
+        lockedFovBase / THREE.MathUtils.clamp(zoom, 0.85, 1.85),
+        25,
+        62
+      );
       const targetBase = THREE.MathUtils.lerp(
         baseFov,
-        isPortrait ? 58 : 45,
+        zoomedFov,
         lockAmount
       );
       const velocityBoost = Math.min(dampedVelRef.current * 1.35, 3.8);

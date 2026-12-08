@@ -53,6 +53,17 @@ export interface ExperienceItem {
   metric?: string;
 }
 
+export interface CertificateItem {
+  id: string;
+  title: string;
+  issuer: string;
+  year: string;
+  credentialId: string;
+  category: string;
+  accentColor: string;
+  summary: string;
+}
+
 export interface SocialLink {
   id: "github" | "linkedin" | "x" | "website";
   label: string;
@@ -75,6 +86,7 @@ export interface PortfolioData {
   skills: SkillCategory[];
   projects: ProjectItem[];
   experience: ExperienceItem[];
+  certificates: CertificateItem[];
   socials: SocialLink[];
 }
 
@@ -364,6 +376,68 @@ export const PORTFOLIO_DATA: PortfolioData = {
       summary:
         "Built scroll-driven editorial stories, custom GLSL transitions, and headless CMS pipelines for design-led tech brands.",
       metric: "14 launches shipped",
+    },
+  ],
+  certificates: [
+    {
+      id: "cert-1",
+      title: "Three.js Journey — Advanced Shaders & R3F",
+      issuer: "Bruno Simon Academy",
+      year: "2025",
+      credentialId: "TJ-3D-9482",
+      category: "WebGL / Shaders",
+      accentColor: "#22d3ee",
+      summary: "Custom GLSL vertex/fragment shaders, FBO particles, postprocessing, and real-time lighting optimization.",
+    },
+    {
+      id: "cert-2",
+      title: "Next.js App Router & React 19 Architecture",
+      issuer: "Vercel Mastery",
+      year: "2025",
+      credentialId: "NX-19-4410",
+      category: "Frontend Systems",
+      accentColor: "#38bdf8",
+      summary: "Server Components, streaming Suspense boundaries, Turbopack optimization, and edge runtime caching.",
+    },
+    {
+      id: "cert-3",
+      title: "PostgreSQL & Distributed Realtime Systems",
+      issuer: "Supabase & Linux Foundation",
+      year: "2024",
+      credentialId: "PG-RT-7731",
+      category: "Backend & Data",
+      accentColor: "#a78bfa",
+      summary: "Row-level security policies, indexing strategies, real-time WebSocket channels, and edge workers.",
+    },
+    {
+      id: "cert-4",
+      title: "Awwwards Creative WebGL Honors",
+      issuer: "Awwwards Jury",
+      year: "2024",
+      credentialId: "AW-DEV-2024",
+      category: "Recognition",
+      accentColor: "#34d399",
+      summary: "Recognized for adaptive 60 FPS WebGL storytelling and low-stutter shader warm-up engineering.",
+    },
+    {
+      id: "cert-5",
+      title: "Blender Architectural Visualization & Baking",
+      issuer: "CG Studio Guild",
+      year: "2024",
+      credentialId: "BL-AV-5108",
+      category: "3D Pipeline",
+      accentColor: "#fbbf24",
+      summary: "Procedural PBR material authoring, Cycles light-baking, KTX2/Draco compression, and spatial staging.",
+    },
+    {
+      id: "cert-6",
+      title: "Autonomous AI & Multimodal Interface Systems",
+      issuer: "DeepSystems Institute",
+      year: "2026",
+      credentialId: "AI-WK-8812",
+      category: "AI Systems",
+      accentColor: "#f472b6",
+      summary: "Natural-language agent tool-calling, intent routing, and spatial voice-ready assistant integration.",
     },
   ],
   socials: [
