@@ -254,12 +254,12 @@ export function HudOverlay({
             })}
           </nav>
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleCycleMood}
               title="Cycle room lighting mood"
-              className={`hidden items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] sm:flex ${
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] sm:px-3 sm:py-2 ${
                 moodMode === "auto"
                   ? "border-white/10 bg-[#080b12]/72 text-[#9ca3b2] hover:border-white/25 hover:text-[#f5f7fa]"
                   : moodMode === "amber"
@@ -270,7 +270,7 @@ export function HudOverlay({
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span className="capitalize">{moodMode === "auto" ? "Mood" : moodMode}</span>
+              <span className="hidden capitalize sm:inline">{moodMode === "auto" ? "Mood" : moodMode}</span>
             </button>
 
             <button
@@ -278,7 +278,7 @@ export function HudOverlay({
               onClick={onToggleSound}
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Mute UI sound" : "Enable subtle UI sound"}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] ${
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] sm:px-3 sm:py-2 ${
                 soundEnabled
                   ? "border-[#22d3ee]/45 bg-[#22d3ee]/14 text-[#f5f7fa]"
                   : "border-white/10 bg-[#080b12]/72 text-[#9ca3b2] hover:border-white/25 hover:text-[#f5f7fa]"
@@ -300,7 +300,7 @@ export function HudOverlay({
                 roomAudio.playTick();
                 onEnableLiteMode();
               }}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#080b12]/72 px-3.5 py-2 text-xs font-medium text-[#f5f7fa] shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
+              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#080b12]/72 px-2.5 py-1.5 text-xs font-medium text-[#f5f7fa] shadow-[0_8px_24px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-colors hover:border-[#8b5cf6]/60 hover:bg-[#8b5cf6]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] sm:px-3.5 sm:py-2"
             >
               <Layers className="h-3.5 w-3.5 text-[#8b5cf6]" />
               <span>2D Mode</span>
@@ -371,7 +371,7 @@ export function HudOverlay({
 
         {/* Station 0: Scroll to Enter */}
         <div
-          className={`absolute bottom-7 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5 transition-all duration-500 ${
+          className={`absolute bottom-11 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 transition-all duration-500 sm:bottom-7 sm:gap-2.5 ${
             activeStationId === "door" && showScrollPrompt
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-3 opacity-0"
@@ -393,7 +393,7 @@ export function HudOverlay({
         {/* Station 1: Intro Action Dock + Interact with PC / Exit PC Toggle */}
         <div
           aria-hidden={activeStationId !== "intro"}
-          className={`absolute bottom-4 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 ${
+          className={`absolute bottom-10 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:bottom-4 sm:rounded-full ${
             activeStationId === "intro"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -441,7 +441,7 @@ export function HudOverlay({
         {/* Station 2: Skills Category Dock + Interactive PC Rig LCD Focus */}
         <div
           aria-hidden={activeStationId !== "skills"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:rounded-full ${
+          className={`absolute bottom-10 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:bottom-5 sm:rounded-full ${
             activeStationId === "skills"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -501,7 +501,7 @@ export function HudOverlay({
         {/* Station 3: Projects Switcher Dock + Interact with Laptop */}
         <div
           aria-hidden={activeStationId !== "projects"}
-          className={`absolute bottom-4 left-1/2 flex w-full max-w-2xl -translate-x-1/2 flex-col gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-2.5 shadow-xl backdrop-blur-md transition-all duration-200 ${
+          className={`absolute bottom-10 left-1/2 flex w-[94vw] max-w-2xl -translate-x-1/2 flex-col gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/85 p-2.5 shadow-xl backdrop-blur-md transition-all duration-200 sm:bottom-4 ${
             activeStationId === "projects"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -612,7 +612,7 @@ export function HudOverlay({
         {/* Station 4: Wesker Holo Glass & Unlimited Certificates Dock */}
         <div
           aria-hidden={activeStationId !== "experience"}
-          className={`absolute bottom-5 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 ${
+          className={`absolute bottom-10 left-1/2 flex w-fit max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/12 bg-[#0c0f18]/85 px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 sm:bottom-5 sm:rounded-full ${
             activeStationId === "experience"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -674,7 +674,7 @@ export function HudOverlay({
         <section
           aria-hidden={activeStationId !== "contact"}
           data-lenis-prevent
-          className={`absolute bottom-4 left-1/2 w-fit max-w-[94vw] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#080b12]/76 px-4 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-200 lg:rounded-full lg:px-5 ${
+          className={`absolute bottom-10 left-1/2 w-fit max-w-[94vw] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#080b12]/76 px-3.5 py-2 shadow-[0_14px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-200 sm:bottom-4 sm:px-4 sm:py-2.5 lg:rounded-full lg:px-5 ${
             activeStationId === "contact"
               ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"

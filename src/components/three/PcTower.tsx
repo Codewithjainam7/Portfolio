@@ -17,6 +17,7 @@ import { ScreenOsSync } from "./MonitorOsPortal";
 interface PcTowerProps {
   activeSkillCategory: SkillCategory;
   isInteractingWithRig?: boolean;
+  isLowPowerGpu?: boolean;
   onEnterRigMode?: () => void;
   position?: [number, number, number];
   rotation?: [number, number, number];
@@ -131,6 +132,7 @@ function SpinningFan({
 export function PcTower({
   activeSkillCategory,
   isInteractingWithRig = false,
+  isLowPowerGpu = false,
   onEnterRigMode,
   position = [1.38, 1.09, -1.96],
   rotation = [0, 0.46, 0],
@@ -290,13 +292,15 @@ export function PcTower({
       </mesh>
 
       {/* Internal studio illumination (soft top-front fill prevents specular orbs on matte PCB & glass) */}
-      <pointLight
-        position={[-0.04, 0.24, 0.16]}
-        intensity={0.85}
-        distance={2.6}
-        decay={1}
-        color="#e0f2fe"
-      />
+      {!isLowPowerGpu && (
+        <pointLight
+          position={[-0.04, 0.24, 0.16]}
+          intensity={0.85}
+          distance={2.6}
+          decay={1}
+          color="#e0f2fe"
+        />
+      )}
       <mesh position={[-0.105, 0.282, 0]}>
         <boxGeometry args={[0.008, 0.008, 0.4]} />
         <meshStandardMaterial

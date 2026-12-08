@@ -63,7 +63,7 @@ function createNightstandClockTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function BedroomProps() {
+export function BedroomProps({ isLowPowerGpu = false }: { isLowPowerGpu?: boolean }) {
   const chairRootRef = useRef<THREE.Group>(null);
   const chairSwivelRef = useRef<THREE.Group>(null);
   const curtainLeftRef = useRef<THREE.Group>(null);
@@ -825,14 +825,16 @@ export function BedroomProps() {
 
       {/* ==================== SLIM VERTICAL CORNER FLOOR LAMP (BACK-LEFT) ==================== */}
       <group position={[-3.74, 0, -3.4]}>
-        <pointLight
-          ref={floorLampLightRef}
-          position={[0.18, 1.25, 0.18]}
-          intensity={2.4}
-          distance={4.2}
-          decay={2}
-          color="#fcd34d"
-        />
+        {!isLowPowerGpu && (
+          <pointLight
+            ref={floorLampLightRef}
+            position={[0.18, 1.25, 0.18]}
+            intensity={2.4}
+            distance={4.2}
+            decay={2}
+            color="#fcd34d"
+          />
+        )}
         <mesh position={[0, 0.015, 0]}>
           <cylinderGeometry args={[0.13, 0.14, 0.03, 24]} />
           <meshStandardMaterial
@@ -862,13 +864,15 @@ export function BedroomProps() {
 
       {/* ==================== WINDOW WITH SKYLINE BACKDROP, BLINDS & PLEATED DRAPERY ==================== */}
       <group position={[-2.85, 2.02, -3.72]} rotation={[0, 0, 0]}>
-        <pointLight
-          position={[0, 0, 0.72]}
-          intensity={2.4}
-          distance={5.5}
-          decay={2}
-          color="#60a5fa"
-        />
+        {!isLowPowerGpu && (
+          <pointLight
+            position={[0, 0, 0.72]}
+            intensity={2.4}
+            distance={5.5}
+            decay={2}
+            color="#60a5fa"
+          />
+        )}
         {/* Outer Anodized Aluminum Frame + Central Mullion + Smoked Walnut Sill */}
         <RoundedBox args={[1.52, 1.36, 0.06]} radius={0.014} smoothness={3} position={[0, 0, -0.02]}>
           <meshStandardMaterial

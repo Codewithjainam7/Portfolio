@@ -5,7 +5,8 @@ import { Canvas } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { ProjectItem, SkillCategory } from "@/data/portfolio";
+import { type SkillCategory, type ProjectItem } from "@/data/portfolio";
+import { useViewportProfile } from "@/lib/useViewportProfile";
 import { type WeskerContextHooks } from "@/lib/weskerEngine";
 import { LaptopProjectsOs } from "../os/LaptopProjectsOs";
 import { PcRigOs } from "../os/PcRigOs";
@@ -54,8 +55,10 @@ export default function Experience({
   weskerHooks,
   onShadersCompiled,
 }: ExperienceProps) {
+  const { isLowPowerGpu, isMobileViewport } = useViewportProfile();
   const [dpr, setDpr] = useState<number>(1.5);
   const [bloomEnabled, setBloomEnabled] = useState<boolean>(true);
+  const canvasDpr: [number, number] = isLowPowerGpu ? [1, 1.15] : [1, dpr];
 
   const monitorHostRef = useRef<HTMLDivElement>(null);
   const monitorOuterRef = useRef<HTMLDivElement>(null);
@@ -109,15 +112,15 @@ export default function Experience({
   return (
     <div className="fixed inset-0 z-0 bg-[#0b0d14]">
       <Canvas
-        dpr={[1, dpr]}
+        dpr={canvasDpr}
         shadows={false}
         camera={{ fov: 45, near: 0.1, far: 45, position: [0, 1.52, 5.75] }}
         gl={{
-          antialias: true,
+          antialias: !isLowPowerGpu,
           powerPreference: "high-performance",
           failIfMajorPerformanceCaveat: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.35,
+          toneMappingExposure: isLowPowerGpu ? 1.44 : 1.35,
         }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -152,13 +155,14 @@ export default function Experience({
             isInteractingWithRig={isInteractingWithRig}
             isInteractingWithLaptop={isInteractingWithLaptop}
             isInteractingWithGlass={isInteractingWithGlass}
+            isLowPowerGpu={isLowPowerGpu}
             onEnterPcMode={onEnterPcMode}
             onEnterRigMode={onEnterRigMode}
             onEnterLaptopMode={onEnterLaptopMode}
             onEnterGlassMode={onEnterGlassMode}
             onShadersCompiled={onShadersCompiled}
           />
-          {bloomEnabled && (
+          {!isLowPowerGpu && bloomEnabled && (
             <EffectComposer multisampling={0}>
               <Bloom
                 intensity={0.28}
@@ -195,7 +199,7 @@ export default function Experience({
               pointerEvents: isInteractingWithPc ? "auto" : "none",
             }}
           >
-            {isNearMonitor && (
+            {!isMobileViewport && isNearMonitor && (
               <WindowsDesktop
                 isInteracting={isInteractingWithPc}
                 onRequestInteract={onEnterPcMode}
@@ -229,7 +233,7 @@ export default function Experience({
               pointerEvents: isInteractingWithLaptop ? "auto" : "none",
             }}
           >
-            {isNearLaptop && (
+            {!isMobileViewport && isNearLaptop && (
               <LaptopProjectsOs
                 selectedProject={selectedProject}
                 onSelectProject={onSelectProject}
@@ -266,7 +270,7 @@ export default function Experience({
               pointerEvents: isInteractingWithRig ? "auto" : "none",
             }}
           >
-            {isInteractingWithRig && (
+            {!isMobileViewport && isInteractingWithRig && (
               <PcRigOs
                 activeSkillCategory={activeSkillCategory}
                 onSelectSkillCategory={onSelectSkillCategory}
@@ -301,7 +305,7 @@ export default function Experience({
               pointerEvents: isInteractingWithGlass ? "auto" : "none",
             }}
           >
-            {isInteractingWithGlass && (
+            {!isMobileViewport && isInteractingWithGlass && (
               <WeskerHoloGlassOs
                 isInteracting={isInteractingWithGlass}
                 onRequestInteract={onEnterGlassMode}

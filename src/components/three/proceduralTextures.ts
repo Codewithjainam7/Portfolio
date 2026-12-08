@@ -706,15 +706,20 @@ export function createFloorTileTexture(): THREE.CanvasTexture {
  * intermediate telemetry cards never flash abruptly while scrolling past.
  */
 export function createWindowsStandbyTexture(
-  mode: "monitor" | "laptop"
+  mode: "monitor" | "laptop",
+  lowRes = false
 ): THREE.CanvasTexture {
-  const width = mode === "monitor" ? 1536 : 1280;
-  const height = mode === "monitor" ? 768 : 800;
+  const baseW = mode === "monitor" ? 1536 : 1280;
+  const baseH = mode === "monitor" ? 768 : 800;
+  const scale = lowRes ? 0.65 : 1;
+  const width = baseW;
+  const height = baseH;
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(baseW * scale);
+  canvas.height = Math.round(baseH * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) return new THREE.CanvasTexture(canvas);
+  if (scale !== 1) ctx.scale(scale, scale);
 
   const bg = ctx.createRadialGradient(
     width * 0.5,
@@ -904,15 +909,18 @@ export interface WeskerHoloGlassParams {
  * Displays live Neuron Core telemetry + unlimited paginated Certificates archive.
  */
 export function createWeskerHoloGlassTexture(
-  params: WeskerHoloGlassParams
+  params: WeskerHoloGlassParams,
+  lowRes = false
 ): THREE.CanvasTexture {
   const width = 1920;
   const height = 960;
+  const scale = lowRes ? 0.62 : 1;
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) return new THREE.CanvasTexture(canvas);
+  if (scale !== 1) ctx.scale(scale, scale);
 
   ctx.clearRect(0, 0, width, height);
 

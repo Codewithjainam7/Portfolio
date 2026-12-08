@@ -15,9 +15,11 @@ import {
 import { roomAudio } from "@/lib/audio";
 import { roomControlStore } from "@/lib/roomControlStore";
 import { scrollStore } from "@/lib/scrollState";
+import { useViewportProfile } from "@/lib/useViewportProfile";
 import { type WeskerContextHooks } from "@/lib/weskerEngine";
 import { HudOverlay } from "./HudOverlay";
 import { LiteModeView } from "./LiteModeView";
+import { MobileFocusSheet, type MobileFocusMode } from "./os/MobileFocusSheet";
 import { Preloader } from "./Preloader";
 
 const Experience = dynamic(() => import("./three/Experience"), {
@@ -27,6 +29,7 @@ const Experience = dynamic(() => import("./three/Experience"), {
 gsap.registerPlugin(ScrollTrigger);
 
 export function SceneLoader() {
+  const { isMobileViewport } = useViewportProfile();
   const [isLiteMode, setIsLiteMode] = useState(false);
   const [shadersCompiled, setShadersCompiled] = useState(false);
   const [preloaderDone, setPreloaderDone] = useState(false);
@@ -306,12 +309,12 @@ export function SceneLoader() {
 
     window.scrollTo(0, 0);
 
-    // Slower, heavy, Lusion-like cinematic scroll glide across 1000vh
+    // Adaptive glide: brisk touch multiplier on phones, heavy cinematic glide on desktop wheel
     const lenis = new Lenis({
-      lerp: 0.06,
+      lerp: isMobileViewport ? 0.095 : 0.06,
       smoothWheel: true,
       wheelMultiplier: 0.55,
-      touchMultiplier: 1.0,
+      touchMultiplier: isMobileViewport ? 1.85 : 1.0,
     });
 
     scrollStore.lenis = lenis;
@@ -365,7 +368,7 @@ export function SceneLoader() {
       lenis.destroy();
       scrollStore.lenis = null;
     };
-  }, [isLiteMode, preloaderDone]);
+  }, [isLiteMode, preloaderDone, isMobileViewport]);
 
   useEffect(() => {
     return () => {
@@ -387,6 +390,17 @@ export function SceneLoader() {
   // Mount interactive DOM overlays ONLY when focused so unfocused screens show clean standby
   const isNearMonitor = isInteractingWithPc;
   const isNearLaptop = isInteractingWithLaptop;
+  const mobileFocusMode: MobileFocusMode | null = !isMobileViewport
+    ? null
+    : isInteractingWithPc
+      ? "pc"
+      : isInteractingWithRig
+        ? "rig"
+        : isInteractingWithLaptop
+          ? "laptop"
+          : isInteractingWithGlass
+            ? "glass"
+            : null;
 
   return (
     <main className="relative min-h-screen bg-[#0b0d14] text-[#f5f7fa]">
@@ -414,6 +428,19 @@ export function SceneLoader() {
         <Preloader
           shadersCompiled={shadersCompiled}
           onComplete={handlePreloaderComplete}
+        />
+      )}
+
+      {mobileFocusMode && (
+        <MobileFocusSheet
+          mode={mobileFocusMode}
+          activeSkillCategory={activeSkillCategory}
+          onSelectSkillCategory={setActiveSkillCategory}
+          selectedProject={selectedProject}
+          onSelectProject={setSelectedProject}
+          onOpenBreakdown={setInspectedProject}
+          onClose={handleExitLocks}
+          weskerHooks={weskerHooks}
         />
       )}
 

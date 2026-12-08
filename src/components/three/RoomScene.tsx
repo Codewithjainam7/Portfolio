@@ -36,6 +36,7 @@ interface RoomSceneProps {
   isInteractingWithRig: boolean;
   isInteractingWithLaptop: boolean;
   isInteractingWithGlass: boolean;
+  isLowPowerGpu?: boolean;
   onEnterPcMode: () => void;
   onEnterRigMode: () => void;
   onEnterLaptopMode: () => void;
@@ -108,6 +109,7 @@ export function RoomScene({
   isInteractingWithRig,
   isInteractingWithLaptop,
   isInteractingWithGlass,
+  isLowPowerGpu = false,
   onEnterPcMode,
   onEnterRigMode,
   onEnterLaptopMode,
@@ -285,9 +287,9 @@ export function RoomScene({
       acTemp: deviceState.acTemp,
       fanSpeed: deviceState.fanSpeed,
       roomLightsOn: deviceState.roomLightsOn,
-      weskerStatus: deviceState.weskerStatus,
+      weskerStatus: "idle",
       weskerReply: deviceState.weskerLastReply,
-    });
+    }, isLowPowerGpu);
   }, [
     deviceState.activeCertIndex,
     deviceState.moodMode,
@@ -295,8 +297,8 @@ export function RoomScene({
     deviceState.acTemp,
     deviceState.fanSpeed,
     deviceState.roomLightsOn,
-    deviceState.weskerStatus,
     deviceState.weskerLastReply,
+    isLowPowerGpu,
   ]);
 
   useEffect(() => {
@@ -588,7 +590,7 @@ export function RoomScene({
     if (ambientLightRef.current) {
       ambientLightRef.current.intensity = THREE.MathUtils.damp(
         ambientLightRef.current.intensity,
-        0.5 * roomFactor,
+        (isLowPowerGpu ? 0.85 : 0.5) * roomFactor,
         5.0,
         delta
       );
@@ -708,8 +710,8 @@ export function RoomScene({
       <color attach="background" args={["#0b0d14"]} />
       <fog attach="fog" args={["#0b0d14", 8.5, 22.0]} />
 
-      {/* Studio Reflection Environment (lightweight 128px baked cubemap) */}
-      <Environment resolution={128} frames={1}>
+      {/* Studio Reflection Environment (lighter baked cubemap on mobile) */}
+      <Environment resolution={isLowPowerGpu ? 64 : 128} frames={1}>
         <Lightformer
           form="rect"
           intensity={2.6}
@@ -760,11 +762,17 @@ export function RoomScene({
         color="#f8fafc"
       />
 
-      {/* Dedicated soft key lights aimed at corridor, desk, PC internals, laptop, and Holo Glass */}
-      <pointLight position={[0, 2.45, 4.0]} intensity={5.2} distance={8} decay={1.9} color="#38bdf8" />
+      {/* Dedicated soft key lights — secondary fills culled on mobile GPUs for 60 FPS */}
+      {!isLowPowerGpu && (
+        <pointLight position={[0, 2.45, 4.0]} intensity={5.2} distance={8} decay={1.9} color="#38bdf8" />
+      )}
       <pointLight ref={deskBackKeyRef} position={[0.0, 1.85, -3.1]} intensity={4.4} distance={7.5} decay={1.9} color="#22d3ee" />
-      <pointLight position={[0.72, 1.92, -1.32]} intensity={2.9} distance={5.8} decay={1.9} color="#7dd3fc" />
-      <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.2} distance={5.5} decay={1.9} color="#bae6fd" />
+      {!isLowPowerGpu && (
+        <>
+          <pointLight position={[0.72, 1.92, -1.32]} intensity={2.9} distance={5.8} decay={1.9} color="#7dd3fc" />
+          <pointLight position={[-1.18, 1.5, -1.45]} intensity={4.2} distance={5.5} decay={1.9} color="#bae6fd" />
+        </>
+      )}
       <pointLight ref={holoGlassLightRef} position={[2.8, 2.9, -1.35]} intensity={3.6} distance={6.8} decay={1.9} color="#38bdf8" />
 
       {/* ==================== ARCHITECTURAL SHELL ==================== */}
@@ -1135,7 +1143,7 @@ export function RoomScene({
       </mesh>
 
       {/* ==================== LIVED-IN BEDROOM FURNITURE & DECOR ==================== */}
-      <BedroomProps />
+      <BedroomProps isLowPowerGpu={isLowPowerGpu} />
 
       {/* ==================== STATION 0: CORRIDOR & DETAILED DOOR ==================== */}
       <mesh position={[-1.42, 1.5, 4.9]}>
@@ -2318,6 +2326,7 @@ export function RoomScene({
       <PcTower
         activeSkillCategory={activeSkillCategory}
         isInteractingWithRig={isInteractingWithRig}
+        isLowPowerGpu={isLowPowerGpu}
         onEnterRigMode={onEnterRigMode}
       />
 
@@ -2636,8 +2645,10 @@ export function RoomScene({
         </group>
       </group>
 
-      {/* Atmospheric Floating Motes */}
-      <points ref={dustPointsRef} geometry={assets.dustGeo} material={assets.dustMat} />
+      {/* Atmospheric Floating Motes (disabled on mobile GPUs to save fillrate) */}
+      {!isLowPowerGpu && (
+        <points ref={dustPointsRef} geometry={assets.dustGeo} material={assets.dustMat} />
+      )}
     </>
   );
 }

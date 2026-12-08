@@ -254,10 +254,20 @@ export function CameraRig() {
       const insideRoom = THREE.MathUtils.smoothstep(
         smoothProgressRef.current,
         0.16,
-        0.26
+        0.24
       );
-      const backoff = insideRoom * (1 - aspect) * 0.55;
+      const wideRoom = THREE.MathUtils.smoothstep(
+        smoothProgressRef.current,
+        0.9,
+        0.97
+      );
+      // Narrow portrait phones need extra camera pullback inside stations 1-4 so wide displays fit horizontally
+      const portraitSpan = THREE.MathUtils.clamp(0.95 - aspect, 0, 0.58);
+      const stationBackoff =
+        0.25 + insideRoom * 1.65 * (1 - wideRoom * 0.72);
+      const backoff = portraitSpan * stationBackoff;
       scratch.targetPos.addScaledVector(scratch.forward, -backoff);
+      scratch.targetPos.y += portraitSpan * insideRoom * 0.16;
     }
 
     const lockAmount = Math.max(
@@ -293,37 +303,48 @@ export function CameraRig() {
     const zoomLerp = THREE.MathUtils.clamp((zoom - 1.0) * 0.42, -0.18, 0.36);
 
     if (pcBlendRef.current > 0.001) {
-      const pcZ = isPortrait ? -0.46 : -0.8;
-      scratch.pcPos.set(0, 1.32, pcZ);
+      const pcZ = isPortrait ? 0.12 : -0.8;
+      scratch.pcPos.set(0, isPortrait ? 1.42 : 1.32, pcZ);
       scratch.zoomTmpPos
         .copy(scratch.pcPos)
         .lerp(scratch.pcLook, zoomLerp);
       scratch.targetPos.lerp(scratch.zoomTmpPos, pcBlendRef.current);
       scratch.targetLook.lerp(scratch.pcLook, pcBlendRef.current);
+      if (isPortrait) scratch.targetLook.y -= 0.14 * pcBlendRef.current;
     }
 
     if (rigBlendRef.current > 0.001) {
-      scratch.zoomTmpPos
-        .copy(scratch.rigPos)
-        .lerp(scratch.rigLook, zoomLerp * 0.72);
+      if (isPortrait) {
+        scratch.zoomTmpPos
+          .copy(scratch.rigPos)
+          .lerp(scratch.rigLook, -0.58 + zoomLerp * 0.5);
+      } else {
+        scratch.zoomTmpPos
+          .copy(scratch.rigPos)
+          .lerp(scratch.rigLook, zoomLerp * 0.72);
+      }
       scratch.targetPos.lerp(scratch.zoomTmpPos, rigBlendRef.current);
       scratch.targetLook.lerp(scratch.rigLook, rigBlendRef.current);
+      if (isPortrait) scratch.targetLook.y -= 0.08 * rigBlendRef.current;
     }
 
     if (laptopBlendRef.current > 0.001) {
       scratch.zoomTmpPos
         .copy(scratch.laptopPos)
-        .lerp(scratch.laptopLook, zoomLerp * 0.85);
+        .lerp(scratch.laptopLook, isPortrait ? -0.55 + zoomLerp * 0.5 : zoomLerp * 0.85);
       scratch.targetPos.lerp(scratch.zoomTmpPos, laptopBlendRef.current);
       scratch.targetLook.lerp(scratch.laptopLook, laptopBlendRef.current);
+      if (isPortrait) scratch.targetLook.y -= 0.08 * laptopBlendRef.current;
     }
 
     if (glassBlendRef.current > 0.001) {
+      scratch.glassPos.set(isPortrait ? 0.85 : 1.66, isPortrait ? 2.02 : 1.94, -1.35);
       scratch.zoomTmpPos
         .copy(scratch.glassPos)
-        .lerp(scratch.glassLook, zoomLerp * 0.9);
+        .lerp(scratch.glassLook, isPortrait ? zoomLerp * 0.55 : zoomLerp * 0.9);
       scratch.targetPos.lerp(scratch.zoomTmpPos, glassBlendRef.current);
       scratch.targetLook.lerp(scratch.glassLook, glassBlendRef.current);
+      if (isPortrait) scratch.targetLook.y -= 0.18 * glassBlendRef.current;
     }
 
     // Secondary steadicam damping eliminates any discrete wheel-step micro-jitter
@@ -393,10 +414,10 @@ export function CameraRig() {
       );
       const baseFov =
         (aspect < 1.38
-          ? THREE.MathUtils.clamp(45 + (1.38 - aspect) * 20, 45, 64)
+          ? THREE.MathUtils.clamp(45 + (1.38 - aspect) * 24, 45, 68)
           : 45) +
-        wideShotWeight * 12;
-      const lockedFovBase = isPortrait ? 58 : 45;
+        wideShotWeight * 10;
+      const lockedFovBase = isPortrait ? 62 : 45;
       const zoomedFov = THREE.MathUtils.clamp(
         lockedFovBase / THREE.MathUtils.clamp(zoom, 0.85, 1.85),
         25,
