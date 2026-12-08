@@ -199,6 +199,8 @@ export function CameraRig() {
       delta
     );
 
+    const isNarrowScreen = size.width < 768;
+
     const anyLock =
       scrollStore.pcModeLocked ||
       scrollStore.rigModeLocked ||
@@ -208,7 +210,7 @@ export function CameraRig() {
       smoothProgressRef.current = THREE.MathUtils.damp(
         smoothProgressRef.current,
         scrollStore.targetProgress,
-        3.8,
+        isNarrowScreen ? 10.5 : 3.8,
         delta
       );
     }
@@ -353,7 +355,7 @@ export function CameraRig() {
       scratch.dampedPos.copy(scratch.targetPos);
       scratch.dampedLook.copy(scratch.targetLook);
     } else {
-      const smoothLambda = 9.5;
+      const smoothLambda = isNarrowScreen ? 16.0 : 9.5;
       scratch.dampedPos.x = THREE.MathUtils.damp(
         scratch.dampedPos.x,
         scratch.targetPos.x,

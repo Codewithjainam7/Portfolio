@@ -309,12 +309,13 @@ export function SceneLoader() {
 
     window.scrollTo(0, 0);
 
-    // Adaptive glide: brisk touch multiplier on phones, heavy cinematic glide on desktop wheel
+    // Fast touch response on phones, slow heavy cinematic glide on desktop wheel
     const lenis = new Lenis({
-      lerp: isMobileViewport ? 0.095 : 0.06,
+      lerp: isMobileViewport ? 0.24 : 0.06,
       smoothWheel: true,
-      wheelMultiplier: 0.55,
-      touchMultiplier: isMobileViewport ? 1.85 : 1.0,
+      wheelMultiplier: isMobileViewport ? 1.2 : 0.55,
+      syncTouch: isMobileViewport,
+      touchMultiplier: isMobileViewport ? 2.2 : 1.0,
     });
 
     scrollStore.lenis = lenis;
@@ -467,9 +468,11 @@ export function SceneLoader() {
         onToggleSound={handleToggleSound}
       />
 
-      {/* 1000vh scroll spacer for slow, smooth Lusion-style glide */}
+      {/* Shorter 300vh spacer on mobile for quick thumb swipes; 1000vh on desktop for Lusion-style glide */}
       <div
-        className="pointer-events-none relative h-[1000vh]"
+        className={`pointer-events-none relative ${
+          isMobileViewport ? "h-[300vh]" : "h-[1000vh]"
+        }`}
         aria-hidden="true"
       />
     </main>

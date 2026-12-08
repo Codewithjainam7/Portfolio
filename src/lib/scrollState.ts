@@ -54,10 +54,11 @@ class ScrollControllerStore {
     if (immediate) {
       window.scrollTo({ top: targetY, behavior: "auto" });
     }
+    const isCompactViewport = window.innerWidth < 768;
     this.lenis.scrollTo(targetY, {
       immediate,
       force: true,
-      duration: immediate ? 0 : 1.7,
+      duration: immediate ? 0 : isCompactViewport ? 0.85 : 1.7,
       easing: (t: number) => 1 - Math.pow(1 - t, 4),
     });
   }
