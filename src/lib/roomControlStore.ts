@@ -42,7 +42,7 @@ class RoomControlStore {
     activeCertIndex: 0,
     weskerStatus: "idle",
     weskerLastReply:
-      "Wesker Autonomous Core online. Ask about Devon's work or command lights, AC, fan, audio, or navigation.",
+      "Wesker Autonomous Core online. Ask about Jainam Jain's work or command lights, AC, fan, audio, or navigation.",
     weskerPulseAt: 0,
   };
 

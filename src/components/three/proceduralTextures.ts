@@ -617,7 +617,7 @@ export function createWallArtTexture(variant: 0 | 1): THREE.CanvasTexture {
   ctx.fillText(variant === 0 ? "FIG. 01 // WAVEFORM TOPOLOGY" : "FIG. 02 // MONOLITH PRISM", 48, 678);
   ctx.fillStyle = "#94a3b8";
   ctx.font = "400 14px monospace";
-  ctx.fillText("DEVON KAEL STUDIO ARCHIVE", 48, 704);
+  ctx.fillText("JAINAM JAIN STUDIO ARCHIVE", 48, 704);
 
   return finalizeTexture(canvas);
 }

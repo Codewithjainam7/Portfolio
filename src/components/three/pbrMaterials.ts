@@ -333,7 +333,7 @@ export function createMotherboardPcbTexture(): THREE.CanvasTexture {
 
     ctx.fillStyle = "rgba(148, 163, 184, 0.45)";
     ctx.font = "700 18px monospace";
-    ctx.fillText("X870E // DEVON PRO", 36, 466);
+    ctx.fillText("X870E // JAINAM PRO", 36, 466);
 
     // Audio / VRM capacitor dots
     for (let c = 0; c < 10; c++) {

@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Devon Kael — Interactive 3D Developer Room",
+  title: "Jainam Jain — AI & Full-Stack Engineer | Interactive 3D Studio",
   description:
-    "First-person interactive 3D WebGL portfolio built with Next.js 16, React Three Fiber, Lenis, and adaptive 60 FPS rendering.",
+    "Interactive 3D developer studio and portfolio of Jainam Jain (Mumbai, India) — Software Developer, AI & Full-Stack Engineer across Next.js 16, React 19, Java/Spring Boot, FastAPI, PostgreSQL, and autonomous agents.",
 };
 
 export default function RootLayout({

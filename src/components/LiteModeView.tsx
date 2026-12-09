@@ -278,7 +278,7 @@ export function LiteModeView({
                     <div className="font-mono text-[10px] uppercase text-slate-400">
                       {spec.label}
                     </div>
-                    <div className="mt-0.5 truncate text-xs font-semibold text-white">
+                    <div className="mt-0.5 text-xs font-semibold leading-snug text-white">
                       {spec.value}
                     </div>
                   </div>
@@ -707,12 +707,12 @@ export function LiteModeView({
                 href={social.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-[#cbd5e1] transition hover:border-[#22d3ee]/50 hover:bg-white/[0.06] hover:text-white"
+                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-[#cbd5e1] transition hover:border-[#22d3ee]/50 hover:bg-white/[0.06] hover:text-white"
               >
-                <span className="font-semibold text-[#f5f7fa]">
+                <span className="shrink-0 whitespace-nowrap font-semibold text-[#f5f7fa]">
                   {social.label}
                 </span>
-                <span className="font-mono text-[11px] text-[#64748b]">
+                <span className="truncate text-right font-mono text-[11px] text-[#64748b]">
                   {social.handle}
                 </span>
               </a>

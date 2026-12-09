@@ -916,6 +916,17 @@ export function WindowsDesktop({
                     ))}
                   </div>
 
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-[#cbd5e1]">
+                    <div className="font-medium text-white">
+                      {PORTFOLIO_DATA.profile.education}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[#22d3ee]">
+                      <span>{PORTFOLIO_DATA.profile.email}</span>
+                      <span className="text-white/30">•</span>
+                      <span>{PORTFOLIO_DATA.profile.phone}</span>
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       type="button"

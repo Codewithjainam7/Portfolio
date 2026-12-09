@@ -267,32 +267,56 @@ export function runWeskerCommand(
   if (replies.length === 0) {
     if (/(who are you|wesker|your name|what are you)/.test(cmd)) {
       replies.push(
-        `I am Wesker, the autonomous room AI governing ${PORTFOLIO_DATA.profile.brand}. Command me to adjust lighting moods, Split AC temperature, ceiling fan speed, vinyl audio, screen zoom, or inspect certificates.`
+        `I am Wesker, the autonomous room AI governing ${PORTFOLIO_DATA.profile.name}'s studio (${PORTFOLIO_DATA.profile.brand}). Command me to adjust lighting moods, Split AC temperature, ceiling fan speed, vinyl audio, screen zoom, or inspect Jainam's projects, internships, education & 12 awards.`
       );
-    } else if (/(who|about|owner|devon|jainam|bio|creator|you built)/.test(cmd)) {
+    } else if (/(education|college|thakur|degree|sgpa|cgpa|study|graduat)/.test(cmd)) {
       replies.push(
-        `${PORTFOLIO_DATA.profile.name} (${PORTFOLIO_DATA.profile.role}): ${PORTFOLIO_DATA.profile.bio}`
+        `${PORTFOLIO_DATA.profile.education} (SGPA progression: Sem 1: 7.18 | Sem 2: 7.10 | Sem 3: 7.36 | Sem 4: 8.09 | Sem 5: 8.91).`
       );
-    } else if (/(skill|stack|tech|three|webgl|react|next)/.test(cmd)) {
+    } else if (/(intern|experience|property ledge|enfuse|letsupgrade|work history|job)/.test(cmd)) {
+      const roles = PORTFOLIO_DATA.experience
+        .slice(0, 3)
+        .map((e) => `${e.role} @ ${e.organization} (${e.period})`)
+        .join(" • ");
+      replies.push(
+        `Jainam's internships: ${roles}. At Property Ledge he built 5 React 19/TypeScript financial & property modules (40+ components), Gemini workflows, 5 edge functions & Supabase RLS.`
+      );
+    } else if (/(codexa|nova|ada|envirolink|needful|ui studio|wireframe)/.test(cmd)) {
+      const match = PORTFOLIO_DATA.projects.find((p) => {
+        if (cmd.includes("codexa")) return p.id === "codexa";
+        if (cmd.includes("nova") || cmd.includes("ada")) return p.id === "nova-ada";
+        if (cmd.includes("enviro")) return p.id === "envirolink";
+        if (cmd.includes("needful")) return p.id === "needful";
+        return p.id === "ai-ui-studio";
+      });
+      if (match) {
+        replies.push(`${match.title} (${match.year} — ${match.category}): ${match.details}`);
+      }
+    } else if (/(who|about|owner|jainam|bio|creator|you built)/.test(cmd)) {
+      replies.push(
+        `${PORTFOLIO_DATA.profile.name} (${PORTFOLIO_DATA.profile.role}, ${PORTFOLIO_DATA.profile.location}): ${PORTFOLIO_DATA.profile.bio}`
+      );
+    } else if (/(skill|stack|tech|java|spring|python|fastapi|react|next)/.test(cmd)) {
       const summary = PORTFOLIO_DATA.skills
         .map((c) => `${c.label}: ${c.items.map((i) => i.name).join(", ")}`)
         .join(" | ");
-      replies.push(`Core stack — ${summary}`);
+      replies.push(`Technical Stack — ${summary}`);
     } else if (/(project|build|app|work|shipped)/.test(cmd)) {
       const titles = PORTFOLIO_DATA.projects
         .map((p, idx) => `${idx + 1}. ${p.title} (${p.category})`)
         .join(" • ");
       replies.push(`Shipped works (${PORTFOLIO_DATA.projects.length}): ${titles}`);
-    } else if (/(cert|certificate|award|experience|milestone)/.test(cmd)) {
+    } else if (/(cert|certificate|award|hackathon|achievement|milestone)/.test(cmd)) {
       const list = PORTFOLIO_DATA.certificates
-        .map((c, idx) => `${idx + 1}. ${c.title} — ${c.issuer} (${c.year})`)
+        .slice(0, 6)
+        .map((c, idx) => `${idx + 1}. ${c.title} (${c.year})`)
         .join(" • ");
       replies.push(
-        `Archive holds ${PORTFOLIO_DATA.certificates.length} verified certificates/awards: ${list}. Say 'next cert' to cycle the holographic glass screen.`
+        `Archive holds ${PORTFOLIO_DATA.certificates.length} hackathon wins & certifications (6 hackathons + 6 certs): ${list}... Say 'next cert' to step through Holo Glass.`
       );
-    } else if (/(contact|email|hire|reach|available|social)/.test(cmd)) {
+    } else if (/(contact|email|phone|call|linkedin|github|hire|reach|available|social)/.test(cmd)) {
       replies.push(
-        `${PORTFOLIO_DATA.profile.availability}. Direct email: ${PORTFOLIO_DATA.profile.email}.`
+        `${PORTFOLIO_DATA.profile.availability}. Email: ${PORTFOLIO_DATA.profile.email} | Phone: ${PORTFOLIO_DATA.profile.phone} | GitHub: github.com/Codewithjainam7 | LinkedIn: linkedin.com/in/jainam-jain7.`
       );
     } else if (/(status|telemetry|room state|diag)/.test(cmd)) {
       const fanLabels = ["Off", "Low", "Med", "High"];
@@ -301,11 +325,11 @@ export function runWeskerCommand(
       );
     } else if (/(help|command|what can you do)/.test(cmd)) {
       replies.push(
-        "Wesker Directives: 'lights amber/cyber/violet/auto', 'ac 18', 'ac off', 'fan high/med/low/off', 'music on/off', 'open door', 'next cert', 'zoom in', 'go to holo glass', or ask about bio, skills, projects, certs, or contact."
+        "Wesker Directives: 'lights amber/cyber/violet/auto', 'ac 18', 'fan high', 'music on/off', 'next cert', 'zoom in', 'go to holo glass', or ask about Jainam's education, internships, Codexa, Nova, EnviroLink, NeedFul, skills, or contact."
       );
     } else {
       replies.push(
-        `Wesker acknowledged "${input}". Try asking about bio/skills/projects/certificates, or command 'fan high', 'ac 19', 'lights amber', 'next cert', or 'go to laptop'.`
+        `Wesker acknowledged "${input}". Try asking about Jainam's bio, education/SGPA, internships, Codexa/Nova/NeedFul, skills, or achievements, or command 'fan high', 'ac 19', 'lights amber', 'next cert'.`
       );
     }
   }
